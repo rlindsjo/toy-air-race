@@ -134,6 +134,14 @@ try {
   await mine.click('#play'); s = await mine.evaluate(() => { const g = __g; for (let n = 0; g.s.mode != 'end' && n < 9000; n++) g.step(1 / 90, true); return {mode: g.s.mode, gates: g.gates.length, name: document.getElementById('track-name').textContent}; });
   check('a draft from the editor can be flown', s.mode == 'end' && s.gates == 2 && s.name == 'My draft', JSON.stringify(s));
 
+  const editor = await (await browser.newContext({viewport: {width: 1300, height: 800}})).newPage(), broke = []; editor.on('pageerror', e => broke.push(e.message));
+  await editor.goto(url + 'tools/editor/index.html'); await editor.waitForFunction(() => window.__editor, null, {timeout: 60000});
+  const count = () => editor.evaluate(() => __editor.state.track.gates.length), before = await count();
+  await editor.click('#add'); await editor.selectOption('#t', 'loop'); const added = await count(), made = await editor.evaluate(() => __editor.state.track.gates[__editor.state.sel]);
+  await editor.click('#undo'); await editor.click('#undo');
+  check('the editor adds, changes and undoes a gate', added == before + 1 && made.t == 'loop' && made.y == 15 && await count() == before && !broke.length, JSON.stringify(made) + broke.join('; '));
+  await editor.screenshot({path: shots + 'editor.png'});
+
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
   await m.tap('#learn');
   s = await m.evaluate(() => { const g = __g; const goTo = () => { for (let k = 0; !(g.gates[g.s.next]?.t == 'loop' && g.zone() == 'early') && k < 12000; k++) g.step(1 / 90, true); g.step(1 / 90); };

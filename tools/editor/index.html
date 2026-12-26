@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Track editor</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template: "bar bar" auto "map side" 1fr "profile side" 170px / 1fr 360px; font: 14px system-ui, sans-serif; color: #12305c; }
+  header { grid-area: bar; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px; background: #fff6e6; }
+  #map { grid-area: map; width: 100%; height: 100%; min-height: 0; background: #8fd4fa; touch-action: none; cursor: grab; }
+  #map.draw { cursor: crosshair; }
+  #profile { grid-area: profile; width: 100%; height: 170px; background: #eaf6ff; border-top: 1px solid #b9d5ea; touch-action: none; }
+  aside { grid-area: side; overflow: auto; padding: 10px; border-left: 1px solid #b9d5ea; }
+  h2 { font-size: 14px; margin: 14px 0 6px; }
+  h2:first-child { margin-top: 0; }
+  label { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+  label > span { width: 120px; }
+  input, select { font: inherit; min-width: 0; }
+  input[type=number] { width: 80px; }
+  button { font: inherit; padding: 3px 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .hint { color: #5b7090; font-size: 12px; margin: 4px 0; }
+  .bad { color: #c0261c; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  td, th { text-align: right; padding: 2px 4px; border-bottom: 1px solid #dde9f4; }
+  td:first-child, th:first-child { text-align: left; }
+  tr.on { background: #ffe9a8; }
+  #gates { max-height: 170px; overflow: auto; margin: 0; padding: 0; list-style: none; border: 1px solid #dde9f4; }
+  #gates li { padding: 2px 6px; cursor: pointer; }
+  #gates li.on { background: #ffe9a8; }
+</style>
+<header>
+  <label><span style="width:auto">Open</span><select id="open"></select></label>
+  <label><span style="width:auto">Name</span><input id="name" size="18"></label>
+  <label><span style="width:auto">Id</span><input id="id" size="8"></label>
+  <button id="undo">Undo</button><button id="redo">Redo</button><button id="fit">Show all</button>
+  <button id="fly">Fly it</button><button id="download">Download track file</button><button id="copy">Copy</button>
+  <span id="status" class="hint"></span>
+</header>
+<canvas id="map"></canvas>
+<canvas id="profile"></canvas>
+<aside>
+  <h2>Gates</h2>
+  <ol id="gates"></ol>
+  <div class="row"><button id="add">Add after</button><button id="remove">Delete</button></div>
+  <div id="props">
+    <label><span>Item</span><select id="t"></select></label>
+    <label><span>Distance (m)</span><input id="d" type="number" min="40" max="180"></label>
+    <label><span>Turn (° right)</span><input id="a" type="number" min="-90" max="90"></label>
+    <label id="y-row"><span>Height (m)</span><input id="y" type="number" min="5" max="30" step=".5"></label>
+    <label><span>Swirl (m)</span><input id="swirl" type="number" min="0" max="15"></label>
+  </div>
+  <p class="hint">Drag a gate on the map to move it: the gates after it follow. Drag the background to pan, scroll to zoom. In the side view, drag a round handle to change a height.</p>
+  <div id="extra"></div>
+</aside>
+<script type="module" src="editor.js"></script>
+</html>
