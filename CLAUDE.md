@@ -44,7 +44,7 @@ The owner's rules. The code does not meet them yet: move towards them, and never
     cd tests && npm install   # first time only
     npm test
 
-The autopilot flies the whole course and checks penalties, the trick lock and practice. It also saves two pictures in `tests/shots`, so look at them after any visual change. The tests can't judge how the steering feels: ask the owner to try it.
+The core is tested in Node (`tests/unit/`). Then the autopilot flies the whole course in Chrome and checks penalties, the trick lock and practice. It also saves two pictures in `tests/shots`, so look at them after any visual change. The tests can't judge how the steering feels: ask the owner to try it.
 
 ## Not done yet
 

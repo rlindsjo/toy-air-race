@@ -32,7 +32,7 @@ The game is only static files, so any web server can host it. From this folder:
 - `src/game.js`: rules, penalties, boost, camera, controls and the autopilot
 - `src/world.js`: sea, islands, clouds, gates, smoke and confetti
 - `src/sound.js`: synthesised sound effects
-- `tests/`: an autopilot test of the rules. Run `npm install` once in that folder, then `npm test`.
+- `tests/`: tests of the core that need no browser (`tests/unit/`), and an autopilot test in Chrome. Run `npm install` once in that folder, then `npm test`.
 - `planes/`: all seven plane models and the Python source that generates them
 
 The planes on the menu are listed in `src/data/planes.js`. They all fly the same.

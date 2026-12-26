@@ -5,6 +5,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {TRACKS, track} from './data/tracks/index.js';
 import {PLANES} from './data/planes.js';
 import {layout, RING_R, HALF, PYLON_H, POLE} from './core/course.js';
+import {Balls} from './core/balls.js';
 import {SCORING} from './data/scoring.js';
 import {buildWorld, Bits, RED, CREAM, YELLOW, GREEN, PINK} from './world.js';
 import {Plane} from './plane.js';
@@ -25,8 +26,8 @@ S.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).te
 const sun = new T.DirectionalLight(0xfff1d6, 2.4); sun.position.set(3, 6, 2); S.add(sun, new T.HemisphereLight(0xcfeaff, 0xffe2bd, .7));
 S.background = new T.Color(0x8fd4fa); S.fog = new T.Fog(0x9bdafb, 130, 520);
 await document.fonts?.load('600 40px Fredoka').catch(() => {}); // the signs use it
-let gates, world; const built = {}, medals = TRACKS.find(t => t.kind == 'race').medals;
-function course(id) { if (world) S.remove(world.root); const b = built[id] ??= (g => ({g, w: buildWorld(g)}))(layout(track(id).gates)); gates = b.g; world = b.w; S.add(world.root); }
+let gates, world, line; const built = {}, medals = TRACKS.find(t => t.kind == 'race').medals;
+function course(id) { if (world) S.remove(world.root); const b = built[id] ??= ((g, l) => ({g, l, w: buildWorld(g, l)}))(...(g => [g, new Balls(g)])(layout(track(id).gates))); gates = b.g; world = b.w; line = b.l; S.add(world.root); }
 course('race');
 const smoke = new Bits(S, 130, new T.SphereGeometry(1, 8, 6), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .8}), 0, true);
 const confetti = new Bits(S, 120, new T.BoxGeometry(.5, .5, .08), new T.MeshBasicMaterial(), 14, false);
@@ -60,7 +61,7 @@ let invert = store.get('invert', false), best = store.get('best-score', null), b
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 function say(text, kind = '') { const d = $('say'); d.textContent = text; d.className = ''; void d.offsetWidth; d.className = 'on ' + kind; }
 function screen(id) { for (const s of ['menu', 'pause', 'end']) $(s).hidden = s != id; frameMenu(); $('hud').hidden = $('touch').hidden = mode == 'menu' || mode == 'end'; }
-function place() { P.reset(0, 9, -30, 0); next = 0; time = pen = tricks = clean = balls = bonus = combo = 0; meter = BOOST.start; lock = -1; queued = null; slow = 1; world.line.reset(); gates.forEach(g => { g.done = g.knock = 0; g.pylons.forEach(p => { p.hit = false; p.wob = 0; }); }); snap(); hud(); }
+function place() { P.reset(0, 9, -30, 0); next = 0; time = pen = tricks = clean = balls = bonus = combo = 0; meter = BOOST.start; lock = -1; queued = null; slow = 1; line.reset(); gates.forEach(g => { g.done = g.knock = 0; g.pylons.forEach(p => { p.hit = false; p.wob = 0; }); }); snap(); hud(); }
 function release() { keys.clear(); boostHeld = false; stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; $('base').classList.remove('on'); }
 // A running start: the countdown is flown, and ends where the race begins.
 function start(p = practice) { practice = p; course(p ? 'practice' : 'race'); startSound(); release(); place(); mode = 'count'; count = RUN_IN;
@@ -95,7 +96,7 @@ function fire() { // starts a queued trick once the plane reaches the obstacle
   const over = local(g).r > 0 ? -1 : 1; P.start(q.kind, q.dir || over, g); sfx.trick();
 }
 function fine(s, why) { if (practice) { say(why, 'bad'); return; } pen += s; say(`${why}  +${s} s`, 'bad'); }
-function retry(why) { const g = gates[next]; say(`${why}. Try again`, 'bad'); sfx.bad(); P.reset(g.x - g.fx * 85, g.trick ? g.aimY : 8, g.z - g.fz * 85, g.h); g.knock = 0; g.pylons.forEach(p => p.hit = false); world.line.reset(next); queued = null; snap(); }
+function retry(why) { const g = gates[next]; say(`${why}. Try again`, 'bad'); sfx.bad(); P.reset(g.x - g.fx * 85, g.trick ? g.aimY : 8, g.z - g.fz * 85, g.h); g.knock = 0; g.pylons.forEach(p => p.hit = false); line.reset(next); queued = null; snap(); }
 
 // ---- gates
 const local = g => { const dx = P.x - g.x, dz = P.z - g.z; return {f: dx * g.fx + dz * g.fz, r: dx * g.rx + dz * g.rz}; };
@@ -142,7 +143,7 @@ function rescue() { // strayed far away: back on the line, facing the next gate
 // ---- autopilot: flies behind the menu, and tests that the course can be flown
 export function pilot(follow = true) { // follow: take the swirls, not the straight way
   const g = gates[Math.min(next, gates.length - 1)], off = g.aimR, lead = clamp(-local(g).f * .35, 0, 26) + (g.t == 'roll' ? POLE / 2 : 0); let tx = g.x + g.rx * off - g.fx * lead, tz = g.z + g.rz * off - g.fz * lead;
-  const ball = follow && g.swirl && world.line.dots.find(q => q.swirl && q.i == g.i && (q.x - g.x) * g.fx + (q.z - g.z) * g.fz > local(g).f + 9);
+  const ball = follow && g.swirl && line.dots.find(q => q.swirl && q.i == g.i && (q.x - g.x) * g.fx + (q.z - g.z) * g.fz > local(g).f + 9);
   if (ball) [tx, tz] = [ball.x, ball.z];
   const d = Math.hypot(tx - P.x, tz - P.z), turn = wrap(Math.atan2(tx - P.x, tz - P.z) - P.h);
   return {x: clamp(-turn * 2.6, -1, 1), y: clamp(Math.atan2(g.aimY - P.y, Math.max(d, 9)) / TUNE.climb * 1.5, -1, 1), b: false, trick: zone(g) == 'now' ? g.trick : ''};
@@ -158,7 +159,7 @@ function step(dt, ai) {
   if (mode == 'pause') return; clock0 += dt;
   // practice is flown a little slower, and time stretches at a sign until you press the button
   slow += ((!practice || mode != 'race' ? 1 : !queued && !ai && /early|now/.test(zone()) ? .3 : .8) - slow) * Math.min(1, dt * 8); dt *= slow;
-  if (mode == 'count') { const b = Math.ceil(count); count -= dt; if (count <= 0) { mode = 'race'; $('big').textContent = ''; say('Go!', 'good'); sfx.beep(1); } else if (Math.ceil(count) != b) { $('big').textContent = Math.ceil(count); sfx.beep(0); } P.step(dt, 0, 0, false); world.line.step(dt, P, next, clock0); }
+  if (mode == 'count') { const b = Math.ceil(count); count -= dt; if (count <= 0) { mode = 'race'; $('big').textContent = ''; say('Go!', 'good'); sfx.beep(1); } else if (Math.ceil(count) != b) { $('big').textContent = Math.ceil(count); sfx.beep(0); } P.step(dt, 0, 0, false); line.step(P, next); world.line.update(dt, next, clock0); }
   else {
     const flying = mode == 'race', c = flying && !ai ? input() : flying && ai == 'boost' ? {...pilot(), b: true} : mode == 'end' ? {x: .25, y: P.y < 16 ? .4 : 0, b: false} : pilot(ai != 'straight');
     const boosting = flying && c.b && meter > 0; if (boosting) meter = Math.max(0, meter - BOOST.burn * dt);
@@ -166,11 +167,11 @@ function step(dt, ai) {
     if (flying) fire();
     const done = P.step(dt, c.x, c.y, boosting);
     if (flying) {
-      time += dt; combo = Math.max(0, combo - dt); const got = world.line.step(dt, P, next, clock0, P.trick ?? done); if (got.n) { balls += got.n; meter = Math.min(1, meter + got.n * FILL.ball); P.zip = Math.min(TUNE.zipMax, P.zip + got.swirl * TUNE.zip); sfx.ball(); }
+      time += dt; combo = Math.max(0, combo - dt); const got = line.step(P, next, P.trick ?? done); world.line.update(dt, next, clock0); if (got.n) { balls += got.n; meter = Math.min(1, meter + got.n * FILL.ball); P.zip = Math.min(TUNE.zipMax, P.zip + got.swirl * TUNE.zip); sfx.ball(); }
       if (got.bonus) { bonus += got.bonus; combo = 1.5; if (!practice) sfx.beep(1); }
       collide(); if (done?.around) rounded(done); else pass(); if (mode == 'race') rescue();
       if (done?.clean && !done.around) { tricks++; meter = Math.min(1, meter + FILL.free); say(done.kind == 'roll' ? 'Barrel roll!' : 'Loop!', 'good'); }
-    } else if (mode == 'menu') { world.line.step(dt, P, next, clock0, P.trick ?? done); if ((done?.around || (!P.trick?.around && local(gates[next]).f > (gates[next].trick ? 20 : 0))) && ++next >= gates.length) place(); }
+    } else if (mode == 'menu') { line.step(P, next, P.trick ?? done); world.line.update(dt, next, clock0); if ((done?.around || (!P.trick?.around && local(gates[next]).f > (gates[next].trick ? 20 : 0))) && ++next >= gates.length) place(); }
     if ((puffT += dt) > .025 && (P.trick || boosting)) { puffT = 0; const h = P.h; smoke.add(P.x - Math.sin(h) * 2 * Math.cos(P.pitch + P.extraPitch), P.y - Math.sin(P.pitch + P.extraPitch) * 2, P.z - Math.cos(h) * 2 * Math.cos(P.pitch + P.extraPitch), 0, .5, 0, P.trick?.kind == 'loop' ? 1.4 : .3, .7); }
   }
   for (const g of gates) for (const p of g.pylons) if (p.wob > 0) { p.wob = Math.max(0, p.wob - dt * .7); const w = p.wob * p.wob; p.m.rotation.set(Math.sin(clock0 * 17) * .3 * w + .5 * w, 0, Math.cos(clock0 * 15) * .22 * w); p.m.scale.set(1 + .3 * w * Math.sin(clock0 * 22), 1 - .25 * w * Math.sin(clock0 * 22), 1 + .3 * w * Math.sin(clock0 * 22)); }
@@ -209,7 +210,7 @@ function hud() {
   if (text != shown) { shown = $('task').textContent = text; } $('task').className = hot || queued || P.trick?.around ? 'hot' : '';
   const b = $('b-trick'), label = hot ? g.trick == 'loop' ? 'Loop' : 'Roll' : 'Trick'; if (b.textContent != label) b.textContent = label; // at a sign it names the trick
   b.classList.toggle('off', !can('loop') && !can('roll')); b.classList.toggle('hot', hot);
-  $('time').textContent = practice ? 'Practice' : fmt(time); $('pen').textContent = pen ? `+${pen} s` : ''; $('score').textContent = practice ? '' : `${num(points())} pts\n${combo ? `${SCORING.streak} in a row! +${SCORING.streakPoints}` : `Streak ${world.line.streak % SCORING.streak}/${SCORING.streak}`}`; $('gate').textContent = `Gate ${Math.min(next + 1, gates.length)} of ${gates.length}`; $('fill').style.width = meter * 100 + '%';
+  $('time').textContent = practice ? 'Practice' : fmt(time); $('pen').textContent = pen ? `+${pen} s` : ''; $('score').textContent = practice ? '' : `${num(points())} pts\n${combo ? `${SCORING.streak} in a row! +${SCORING.streakPoints}` : `Streak ${line.streak % SCORING.streak}/${SCORING.streak}`}`; $('gate').textContent = `Gate ${Math.min(next + 1, gates.length)} of ${gates.length}`; $('fill').style.width = meter * 100 + '%';
 }
 
 // ---- controls
@@ -244,5 +245,5 @@ $('sound').checked = !store.get('mute', false); setMuted(!$('sound').checked); $
 function bestLine() { $('m-best').textContent = best === null ? `Gold: ${num(medals.gold)} points` : `Your best: ${num(best)}. Gold: ${num(medals.gold)} points`; }
 
 bestLine(); place(); $('load').hidden = true; $('play').disabled = $('learn').disabled = false; if (!trained) { $('learn').classList.add('go'); $('play').classList.remove('go'); } screen('menu');
-window.__g = {step, draw, start, P, get gates() { return gates; }, zone, can, pilot, cam, trick, r, S, T, look, eye, get s() { return {mode, time, pen, next, meter, clean, tricks, balls, bonus, streak: world.line.streak, best}; }, set boost(v) { boostHeld = v; }};
+window.__g = {step, draw, start, P, get gates() { return gates; }, zone, can, pilot, cam, trick, r, S, T, look, eye, get s() { return {mode, time, pen, next, meter, clean, tricks, balls, bonus, streak: line.streak, best}; }, set boost(v) { boostHeld = v; }};
 if (!window.__test) { let prev = performance.now(), acc = 0; r.setAnimationLoop(t => { acc += Math.min(.1, (t - prev) / 1000); prev = t; while (acc >= DT) { step(DT); acc -= DT; } engine(P.speed, mode == 'race' || mode == 'count'); draw(); }); }
