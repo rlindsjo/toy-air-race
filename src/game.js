@@ -5,16 +5,17 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {TRACKS, track} from './data/tracks/index.js';
 import {PLANES} from './data/planes.js';
 import {layout} from './core/course.js';
-import {RING_R, PYLON_H, POLE} from './data/items.js';
+import {POLE} from './data/items.js';
 import * as rules from './core/rules.js';
 import {Balls} from './core/balls.js';
 import {ground} from './core/islands.js';
 import {SCORING} from './data/scoring.js';
-import {buildWorld, Bits, RED, CREAM, YELLOW, GREEN, PINK} from './world.js';
+import {buildWorld, Bits} from './view/world.js';
+import {RED, CREAM, YELLOW, GREEN, BLUE} from './view/looks.js';
 import {Flight} from './core/flight.js';
 import {PlaneView} from './view/plane.js';
 import {TUNE, BOOST} from './data/physics.js';
-import {startSound, engine, sfx, setMuted, muted} from './sound.js';
+import {startSound, engine, sfx, setMuted, muted} from './view/sound.js';
 const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const COST = SCORING.penalty, FILL = BOOST.fill;
 const store = {get(k, d) { try { return JSON.parse(localStorage.getItem('tar-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('tar-' + k, JSON.stringify(v)); } catch {} }};
@@ -83,7 +84,7 @@ function finish() {
   $('e-list').innerHTML = [['Time, with penalties', fmt(t)], ['Time bonus', num(timeBonus)], [`Balls (${balls})`, num(balls * SCORING.ballPoints)], ['Streak bonus', num(bonus * SCORING.streakPoints)], ['Penalties', pen ? `+${pen} s` : 'None'], ['Clean gates', `${clean} of ${gates.length}`], ['Clean tricks', tricks], ['Best score', num(best) + (rec ? ' (new)' : '')]].map(a => `<div><dt>${a[0]}</dt><dd>${a[1]}</dd></div>`).join('');
   screen('end'); $('again').focus();
 }
-function burst(x, y, z, n = 26) { const c = [RED, YELLOW, CREAM, GREEN, 0x3f7be8], q = P.speed * 1.05; for (let i = 0; i < n; i++) confetti.add(x, y, z, Math.sin(P.h) * q + (Math.random() - .5) * 16, Math.random() * 11, Math.cos(P.h) * q + (Math.random() - .5) * 16, .9 + Math.random() * .6, .6 + Math.random() * .5, c[i % 5]); }
+function burst(x, y, z, n = 26) { const c = [RED, YELLOW, CREAM, GREEN, BLUE], q = P.speed * 1.05; for (let i = 0; i < n; i++) confetti.add(x, y, z, Math.sin(P.h) * q + (Math.random() - .5) * 16, Math.random() * 11, Math.cos(P.h) * q + (Math.random() - .5) * 16, .9 + Math.random() * .6, .6 + Math.random() * .5, c[i % 5]); }
 // ---- tricks. One per gate: after a trick the trick button stays locked until you clear another gate.
 // At a loop or roll sign you can press early, and the trick starts by itself at the right spot.
 const zone = (g = gates[next]) => P.trick ? '' : rules.zone(g, P); // where the plane is relative to a trick item
@@ -185,7 +186,7 @@ function draw() {
   const floor = ground(world.islands, P.x, P.z);
   shadow.position.set(P.x, floor + .12, P.z); shadow.rotation.y = P.h; const s = 1 + P.y * .025; shadow.scale.set(1.9 * s, 1, 1.7 * s); shadow.material.opacity = clamp(.4 - P.y * .008, .08, .4);
   const g = gates[Math.min(next, gates.length - 1)]; world.marker.visible = mode != 'end' && !g.trick; for (const q of gates) if (q.sign) q.sign.visible = P.trick?.around != q;
-  world.marker.position.set(g.x, (g.t == 'ring' ? g.y + RING_R : g.t == 'loop' ? g.y + 4 : g.t == 'roll' ? g.y + 14 : g.bar && g.t == 'under' ? g.y + 8 : PYLON_H + (g.t == 'finish' ? 2.5 : 0)) + 3 + Math.sin(clock0 * 5) * .5, g.z); world.marker.rotation.y += .04;
+  world.marker.position.set(g.x, g.markerAt + 3 + Math.sin(clock0 * 5) * .5, g.z); world.marker.rotation.y += .04;
   // arrow at the screen edge when the next gate is out of view
   const n = $('nav'); if (mode == 'race') { v3.set(g.x, g.aimY, g.z); const behind = v3.clone().sub(cam.position).dot(cam.getWorldDirection(new T.Vector3())) < 0; v3.project(cam); if (behind) { v3.x *= -1; v3.y *= -1; }
     const off = behind || Math.abs(v3.x) > .95 || Math.abs(v3.y) > .95; n.hidden = !off; if (off) { const m = Math.max(Math.abs(v3.x), Math.abs(v3.y)) || 1, x = v3.x / m, y = v3.y / m; n.style.left = 50 + x * 40 + '%'; n.style.top = 50 - y * 34 + '%'; n.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(x * cam.aspect, y)}rad)`; } } else n.hidden = true;

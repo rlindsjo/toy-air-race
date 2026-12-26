@@ -32,8 +32,9 @@ The game is only static files, so any web server can host it. From this folder:
 - `src/core/flight.js`: how the plane moves
 - `src/view/plane.js`: the model and its cartoon bending
 - `src/game.js`: rules, penalties, boost, camera, controls and the autopilot
-- `src/world.js`: sea, islands, clouds, gates, smoke and confetti
-- `src/sound.js`: synthesised sound effects
+- `src/view/world.js`: sea, islands, clouds, items, smoke and confetti
+- `src/view/looks.js`: the colours and extras of each item
+- `src/view/sound.js`: synthesised sound effects
 - `tests/`: tests of the core that need no browser (`tests/unit/`), and an autopilot test in Chrome. Run `npm install` once in that folder, then `npm test`.
 - `planes/`: all seven plane models and the Python source that generates them
 
