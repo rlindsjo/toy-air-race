@@ -1,6 +1,6 @@
 // Everything you see except the plane: sea, islands, clouds, gates, smoke and confetti.
 import * as T from 'three';
-import {RING_R, HALF, PYLON_H, POLE, ROLL_R, racingLine} from './course.js';
+import {RING_R, HALF, PYLON_H, POLE, ROLL_R, STREAK, racingLine} from './course.js';
 export const RED = 0xe8402f, CREAM = 0xfff6e6, YELLOW = 0xffb71f, NAVY = 0x17408f, GREEN = 0x37b26b, PINK = 0xe23f97; // pink always means: do a trick here
 const toy = (o = {}) => new T.MeshStandardMaterial({roughness: .38, ...o});
 let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
@@ -115,19 +115,47 @@ class Line {
     const src = racingLine(gates), curve = new T.CatmullRomCurve3([new T.Vector3(0, 8, 10), ...src.map(p => new T.Vector3(p.x, p.y, p.z))], false, 'centripetal');
     this.dots = []; let acc = 0; const N = src.length, q = curve.getPoint(0), p = new T.Vector3();
     for (let k = 1; k <= N * 24; k++) { curve.getPoint(k / (N * 24), p); acc += p.distanceTo(q); q.copy(p); const s = src[Math.min(N - 1, Math.floor(k / 24))], prev = src[Math.max(0, Math.min(N - 1, Math.ceil(k / 24) - 1))], tr = s.trick && prev.trick;
-      if (acc > (tr ? 3.6 : 8)) { acc = 0; this.dots.push({x: p.x, y: p.y, z: p.z, i: Math.min(s.i, prev.i), trick: tr, got: false, s: 0}); } }
+      if (acc > (tr ? 3.6 : 8)) { acc = 0; this.dots.push({x: p.x, y: p.y, z: p.z, i: Math.min(s.i, prev.i), trick: tr, swirl: !!(s.swirl || prev.swirl), got: false, missed: false, s: 0}); } }
+    this.dots.forEach((d, k) => { const a = this.dots[k - 1] ?? d, b = this.dots[k + 1] ?? d, L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      d.tx = (b.x - a.x) / L; d.tz = (b.z - a.z) / L; d.home = [d.x, d.y, d.z]; });
+    this.gates = gates; this.at = this.streak = 0;
     this.m = new T.InstancedMesh(new T.SphereGeometry(.42, 12, 9), new T.MeshStandardMaterial({roughness: .3, emissive: 0xffffff, emissiveIntensity: .12}), this.dots.length); this.m.frustumCulled = false;
     this.dots.forEach((d, k) => this.m.setColorAt(k, new T.Color(d.trick ? PINK : 0xffcf2e))); this.o = new T.Object3D(); scene.add(this.m);
   }
-  reset() { for (const d of this.dots) d.got = false; }
-  /** Returns how many balls the plane has just collected. */
-  step(dt, P, next, on, t) {
-    let n = 0; this.m.visible = on;
-    this.dots.forEach((d, k) => {
-      if (on && !d.got && d.i <= next + 1 && Math.abs(d.x - P.x) < 3 && Math.abs(d.y - P.y) < 3 && Math.abs(d.z - P.z) < 3) { d.got = true; n++; }
+  /** Puts back the balls from gate `from` onwards, and ends the streak. */
+  reset(from = 0) {
+    for (const d of this.dots) if (d.i >= from) { d.got = d.missed = false; [d.x, d.y, d.z] = d.home; }
+    this.at = this.streak = 0;
+  }
+  /** Pink balls move onto the way the plane is really rolling, left or right. */
+  swing(k) {
+    const g = k.around, list = this.dots.filter(d => d.trick && d.i == g.i);
+    list.forEach((d, j) => { const a = k.th - (j + .5) / list.length * 2 * Math.PI * k.dir; d.x = d.home[0] + g.rx * (ROLL_R * Math.cos(a)) - g.rx * ((d.home[0] - g.x) * g.rx + (d.home[2] - g.z) * g.rz); d.z = d.home[2] + g.rz * (ROLL_R * Math.cos(a)) - g.rz * ((d.home[0] - g.x) * g.rx + (d.home[2] - g.z) * g.rz); d.y = g.y + ROLL_R * Math.sin(a); });
+  }
+  /** Collects balls. Golden ones by flying into them, pink ones by getting through the trick (k).
+      Returns how many were collected, how many of those in a swirl, and how many streak bonuses were earned. */
+  step(dt, P, next, t, k) {
+    const got = {n: 0, swirl: 0, bonus: 0}, D = this.dots;
+    const miss = d => { d.missed = true; this.streak = 0; };
+    const take = i => {
+      for (let j = this.at; j < i; j++) if (!D[j].got && !D[j].missed) miss(D[j]);
+      D[i].got = true; got.n++; if (D[i].swirl) got.swirl++; if (++this.streak % STREAK == 0) got.bonus++;
+    };
+    if (k?.around && k.clean) {
+      if (k.kind == 'roll' && !k.swung) { this.swing(k); k.swung = true; }
+      const list = D.flatMap((d, i) => d.trick && d.i == k.around.i ? [i] : []), done = k.t >= k.T ? 1 : k.kind == 'loop' ? k.a / (2 * Math.PI) : k.b ?? 0;
+      for (const i of list.slice(0, Math.round(done * list.length))) if (!D[i].got) take(i);
+    }
+    D.forEach((d, i) => { if (!d.trick && !d.got && d.i <= next + 1 && Math.abs(d.x - P.x) < 3 && Math.abs(d.y - P.y) < 3 && Math.abs(d.z - P.z) < 3) take(i); });
+    for (; this.at < D.length; this.at++) { // flown past one without getting it?
+      const d = D[this.at]; if (d.got || d.missed) continue;
+      const dx = P.x - d.x, dz = P.z - d.z, passed = !d.trick && dx * d.tx + dz * d.tz > 3.5 && Math.hypot(dx, dz) < 30;
+      if (d.i < next - 1 || (d.trick && d.i < next) || passed) miss(d); else break;
+    }
+    D.forEach((d, i) => {
       const want = !d.got && d.i >= next && d.i <= next + 1 ? 1 : 0; d.s += (want - d.s) * Math.min(1, dt * (want ? 5 : 14));
-      this.o.position.set(d.x, d.y, d.z); this.o.scale.setScalar(Math.max(.0001, d.s * (1 + .15 * Math.sin(t * 6 - k * .7)))); this.o.updateMatrix(); this.m.setMatrixAt(k, this.o.matrix);
-    }); this.m.instanceMatrix.needsUpdate = true; return n;
+      this.o.position.set(d.x, d.y, d.z); this.o.scale.setScalar(Math.max(.0001, d.s * (1 + .15 * Math.sin(t * 6 - i * .7)))); this.o.updateMatrix(); this.m.setMatrixAt(i, this.o.matrix);
+    }); this.m.instanceMatrix.needsUpdate = true; return got;
   }
 }
 

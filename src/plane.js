@@ -6,6 +6,7 @@ export const TUNE = {
   turn: 1.5, climb: .8,       // turn rate in rad/s, steepest climb in rad
   bank: 1.05,                 // how far it leans in a turn, in rad
   rollTime: .75, rollShift: 6, loopR: 7.5, ceiling: 38,
+  zip: 4, zipMax: 12, zipFade: 4, // extra speed per swirl ball, its limit, and how fast it wears off
 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t);
 class Spring { constructor(k, c) { this.k = k; this.c = c; this.x = 0; this.v = 0; } to(t, dt) { this.v += (this.k * (t - this.x) - this.c * this.v) * dt; this.x += this.v * dt; return this.x; } }
@@ -17,7 +18,7 @@ export class Plane {
     this.props = Object.keys(this.bone).filter(n => /^(prop|fan)/.test(n)); this.spin = 0; this.reset(0, 8, 0, 0);
   }
   reset(x, y, z, h) {
-    Object.assign(this, {x, y, z, h, pitch: 0, bank: 0, yawRate: 0, speed: TUNE.cruise, trick: null, stun: 0, extraRoll: 0, extraPitch: 0, sx: 0, sy: 0});
+    Object.assign(this, {x, y, z, h, pitch: 0, bank: 0, yawRate: 0, speed: TUNE.cruise, trick: null, stun: 0, zip: 0, extraRoll: 0, extraPitch: 0, sx: 0, sy: 0});
     this.len = new Spring(130, 9); this.flat = new Spring(150, 10); this.flex = new Spring(110, 8); this.bend = new Spring(70, 10); this.nod = new Spring(70, 10);
   }
   /** kind: 'roll' or 'loop'. around: the trick gate to circle, if any. Returns false while another trick is running. */
@@ -29,13 +30,14 @@ export class Plane {
       const dx = this.x - around.x, dz = this.z - around.z, rt = dx * around.rx + dz * around.rz, up = this.y - around.y;
       k.f = dx * around.fx + dz * around.fz; k.r0 = Math.hypot(rt, up); k.th = Math.atan2(up, rt); k.T = Math.max(.8, (17 - k.f) / this.speed); }  this.len.v += 5; return true;
   }
-  bump() { this.stun = .5; this.speed *= .6; this.len.v -= 22; this.flex.v -= 9; if (this.trick) this.trick.clean = false; }
+  bump() { this.stun = .5; this.zip = 0; this.speed *= .6; this.len.v -= 22; this.flex.v -= 9; if (this.trick) this.trick.clean = false; }
   /** Returns the trick when it has just finished, otherwise null. */
   step(dt, sx, sy, boosting) {
     let done = null; const loop = this.trick?.kind == 'loop', round = this.trick?.around && !loop;
     this.stun = Math.max(0, this.stun - dt);
     this.sx += (sx - this.sx) * Math.min(1, dt * 9); this.sy += (sy - this.sy) * Math.min(1, dt * 9);
-    this.speed += ((boosting ? TUNE.boost : TUNE.cruise) - this.speed) * Math.min(1, dt * 1.8);
+    this.zip = Math.max(0, this.zip - TUNE.zipFade * dt);
+    this.speed += ((boosting ? TUNE.boost : TUNE.cruise) + this.zip - this.speed) * Math.min(1, dt * 1.8);
     this.yawRate = -this.sx * TUNE.turn * (round ? 0 : loop ? .15 : 1); this.h += this.yawRate * dt;
     let want = this.sy * TUNE.climb; if (this.y > TUNE.ceiling - 8) want = Math.min(want, (TUNE.ceiling - this.y) / 8 * TUNE.climb);
     if (this.y < 5) want = Math.max(want, -(this.y - 1.6) / 3.4 * TUNE.climb);

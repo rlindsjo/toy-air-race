@@ -22,7 +22,9 @@ To fly another plane, change `toy-spitfire.glb` in `src/game.js` to any file in 
 
 ## Rules
 
-- Follow the golden balls. Each one adds a little boost.
+- Follow the golden balls. Each one adds a little boost. Where they swirl, each one also gives a burst of speed.
+- The score is in points: 100 for every second under 90 (penalties count), 10 for each ball, and 100 more for every 10 balls in a row.
+- Pink balls are collected by flying the trick, rolling either way.
 - Pink signs are trick obstacles: fly under the LOOP bar and loop around it, or barrel roll around the ROLL pole. Press early and the trick starts at the right spot. A clean one fills half the boost meter.
 - One trick per gate: both trick buttons stay locked until the next gate is cleared.
 - Practice flight has one of everything, with no clock. A mistake means another try.

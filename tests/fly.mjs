@@ -27,7 +27,7 @@ async function open(options) {
   await page.addInitScript(() => { window.__test = 1; }); // stops the draw loop: the test steps the game itself
   await page.goto(url); await page.waitForFunction(() => window.__g, null, {timeout: 60000}); return {page, errors};
 }
-// flies a whole course. ai: true = autopilot, 'boost' = autopilot holding boost
+// flies a whole course. ai: true = autopilot, 'boost' = holding boost, 'straight' = ignoring the swirls
 const fly = (page, practice, ai) => page.evaluate(([practice, ai]) => { const g = __g; g.start(practice); for (let n = 0; g.s.mode != 'end' && n < 90 * 150; n++) g.step(1 / 90, ai); return {...g.s, gates: g.gates.length}; }, [practice, ai]);
 
 try {
@@ -37,6 +37,9 @@ try {
   check('race can be flown without penalties', s.mode == 'end' && s.pen == 0 && s.clean == s.gates, `${s.time.toFixed(1)} s, ${s.clean} of ${s.gates} clean`);
   const fast = await fly(page, false, 'boost');
   check('boost is faster', fast.mode == 'end' && fast.pen == 0 && fast.time < s.time - 3, `${fast.time.toFixed(1)} s`);
+  const straight = await fly(page, false, 'straight');
+  check('following the swirls beats flying straight', straight.pen == 0 && s.time < straight.time - .7, `${s.time.toFixed(1)} s against ${straight.time.toFixed(1)} s`);
+  check('balls and streaks are counted', s.balls > 100 && s.bonus > 0 && s.best > 0, `${s.balls} balls, ${s.bonus} bonuses, ${s.best} points`);
   s = await fly(page, true, true); check('practice can be completed', s.mode == 'end' && s.clean == s.gates);
 
   s = await page.evaluate(() => {
@@ -52,6 +55,14 @@ try {
 
   s = await page.evaluate(() => { const g = __g; g.start(false); for (let k = 0; !(g.gates[g.s.next].t == 'loop' && g.zone() == 'early') && k < 9000; k++) g.step(1 / 90, true); const n = g.s.next, pen = g.s.pen; for (let i = 0; g.s.next == n && i < 300; i++) g.step(1 / 90, false); return {next: g.s.next - n, pen: g.s.pen - pen}; });
   check('flying past a LOOP sign without looping costs 3 s', s.next == 1 && s.pen == 3, `+${s.pen} s`);
+  for (const dir of [-1, 1]) {
+    s = await page.evaluate(dir => { const g = __g; g.start(false); for (let k = 0; !(g.gates[g.s.next].t == 'roll' && g.zone() == 'early') && k < 9000; k++) g.step(1 / 90, true);
+      const n = g.s.next, balls = g.s.balls; g.trick('roll', dir); for (let k = 0; g.s.next == n && k < 900; k++) g.step(1 / 90, true); return {got: g.s.balls - balls}; }, dir);
+    check(`rolling ${dir < 0 ? 'left' : 'right'} collects the pink balls`, s.got >= 10, `${s.got} balls`);
+  }
+  s = await page.evaluate(() => { const g = __g; g.start(false); for (let k = 0; g.s.streak < 5 && k < 9000; k++) g.step(1 / 90, true); const had = g.s.streak, balls = g.s.balls;
+    g.P.x += 12; for (let i = 0; i < 90; i++) g.step(1 / 90, false); return {had, now: g.s.streak, missed: g.s.balls == balls}; });
+  check('missing a ball ends the streak', s.had == 5 && s.now == 0 && s.missed, JSON.stringify(s));
   check('no script errors on desktop', !errors.length, errors.join('; '));
 
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
