@@ -4,8 +4,6 @@ import {ROLL_R} from '../data/items.js';
 import {curvePoint} from './curve.js';
 import {SCORING} from '../data/scoring.js';
 
-const SPACING = 8, TRICK_SPACING = 3.6; // metres between balls, golden and pink
-
 export class Balls {
   constructor(gates) {
     const src = racingLine(gates), path = [{x: 0, y: 8, z: 10}, ...src], N = src.length;
@@ -15,7 +13,7 @@ export class Balls {
       const p = curvePoint(path, k / (N * 24));
       acc += Math.sqrt((p.x - last.x) ** 2 + (p.y - last.y) ** 2 + (p.z - last.z) ** 2); last = p;
       const s = src[Math.min(N - 1, Math.floor(k / 24))], prev = src[Math.max(0, Math.min(N - 1, Math.ceil(k / 24) - 1))], trick = s.trick && prev.trick;
-      if (acc > (trick ? TRICK_SPACING : SPACING)) { acc = 0; this.dots.push({x: p.x, y: p.y, z: p.z, i: Math.min(s.i, prev.i), trick, swirl: !!(s.swirl || prev.swirl), got: false, missed: false}); }
+      if (acc > (trick ? SCORING.trickBallSpacing : SCORING.ballSpacing)) { acc = 0; this.dots.push({x: p.x, y: p.y, z: p.z, i: Math.min(s.i, prev.i), trick, swirl: !!(s.swirl || prev.swirl), got: false, missed: false}); }
     }
     this.dots.forEach((d, k) => {
       const a = this.dots[k - 1] ?? d, b = this.dots[k + 1] ?? d, L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
@@ -52,7 +50,7 @@ export class Balls {
       const list = D.flatMap((d, i) => d.trick && d.i == k.around.i ? [i] : []), done = k.t >= k.T ? 1 : k.kind == 'loop' ? k.a / (2 * Math.PI) : k.b ?? 0;
       for (const i of list.slice(0, Math.round(done * list.length))) if (!D[i].got) take(i);
     }
-    D.forEach((d, i) => { if (!d.trick && !d.got && d.i <= next + 1 && Math.abs(d.x - P.x) < 3 && Math.abs(d.y - P.y) < 3 && Math.abs(d.z - P.z) < 3) take(i); });
+    D.forEach((d, i) => { if (!d.trick && !d.got && d.i <= next + 1 && Math.abs(d.x - P.x) < SCORING.ballReach && Math.abs(d.y - P.y) < SCORING.ballReach && Math.abs(d.z - P.z) < SCORING.ballReach) take(i); });
     for (; this.at < D.length; this.at++) { // flown past one without getting it?
       const d = D[this.at]; if (d.got || d.missed) continue;
       const dx = P.x - d.x, dz = P.z - d.z, passed = !d.trick && dx * d.tx + dz * d.tz > 3.5 && Math.hypot(dx, dz) < 30;
