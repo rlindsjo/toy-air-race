@@ -32,7 +32,7 @@ The game is only static files, so any web server can host it. From this folder:
 - `tests/`: an autopilot test of the rules. Run `npm install` once in that folder, then `npm test`.
 - `planes/`: all seven plane models and the Python source that generates them
 
-The planes on the menu are listed in `PLANES` in `src/game.js`. They all fly the same.
+The planes on the menu are listed in `src/data/planes.js`. They all fly the same.
 
 ## Rules
 

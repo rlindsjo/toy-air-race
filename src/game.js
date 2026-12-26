@@ -3,6 +3,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {TRACKS, track} from './data/tracks/index.js';
+import {PLANES} from './data/planes.js';
 import {layout, RING_R, HALF, PYLON_H, POLE, PAR, TIME_POINTS, BALL_POINTS, STREAK, STREAK_POINTS} from './course.js';
 import {buildWorld, Bits, RED, CREAM, YELLOW, GREEN, PINK} from './world.js';
 import {Plane, TUNE} from './plane.js';
@@ -35,19 +36,18 @@ function frameMenu() { const w = $('stage').clientWidth, h = $('stage').clientHe
 const ro = new ResizeObserver(fit); ro.observe($('stage'));
 
 // ---- the planes. They look different and fly the same.
-const PLANES = [['toy-spitfire', 'Spitfire'], ['toy-p51b-mustang', 'P-51B Mustang'], ['toy-whirlwind', 'Whirlwind'], ['toy-re2000-j20', 'Re.2000 / J 20'], ['toy-me309', 'Me 309'], ['toy-me163s', 'Me 163 S Habicht'], ['toy-plane', 'Airliner']];
 const models = {}, loader = new GLTFLoader();
 const load = id => models[id] ??= loader.loadAsync(`planes/models/${id}.glb`, e => { $('load').textContent = `Loading the plane… ${Math.round(e.loaded / 1024)} KB`; }).catch(e => { delete models[id]; throw e; });
-let chosen = Math.max(0, PLANES.findIndex(p => p[0] == localStorage.getItem('tar-plane'))), shownPlane = chosen;
-$('plane-name').textContent = PLANES[chosen][1];
-const P = new Plane(await load(PLANES[chosen][0])); S.add(P.obj);
+let chosen = Math.max(0, PLANES.findIndex(p => p.id == localStorage.getItem('tar-plane'))), shownPlane = chosen;
+$('plane-name').textContent = PLANES[chosen].name;
+const P = new Plane(await load(PLANES[chosen].id)); S.add(P.obj);
 async function choose(step) {
-  const i = chosen = (chosen + step + PLANES.length) % PLANES.length, [id, name] = PLANES[i];
+  const i = chosen = (chosen + step + PLANES.length) % PLANES.length, {id, name} = PLANES[i];
   $('plane-name').textContent = name; $('play').disabled = $('learn').disabled = true; $('load').hidden = false; $('load').textContent = 'Loading the plane…';
   try {
     const gltf = await load(id); if (i != chosen) return; // another one was picked meanwhile
     P.setModel(gltf); shownPlane = i; localStorage.setItem('tar-plane', id); $('load').hidden = true;
-  } catch { if (i != chosen) return; chosen = shownPlane; $('plane-name').textContent = PLANES[chosen][1]; $('load').textContent = `The ${name} could not be loaded. Try again.`; }
+  } catch { if (i != chosen) return; chosen = shownPlane; $('plane-name').textContent = PLANES[chosen].name; $('load').textContent = `The ${name} could not be loaded. Try again.`; }
   $('play').disabled = $('learn').disabled = false;
 }
 $('plane-prev').addEventListener('click', () => choose(-1)); $('plane-next').addEventListener('click', () => choose(1));
