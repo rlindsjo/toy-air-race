@@ -30,13 +30,15 @@ S.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).te
 const sun = new T.DirectionalLight(0xfff1d6, 2.4); sun.position.set(3, 6, 2); S.add(sun, new T.HemisphereLight(0xcfeaff, 0xffe2bd, .7));
 S.background = new T.Color(0x8fd4fa); S.fog = new T.Fog(0x9bdafb, 130, 520);
 await document.fonts?.load('600 40px Fredoka').catch(() => {}); // the signs use it
-let race, world; const built = {}, P = new Flight(), medals = TRACKS.find(t => t.kind == 'race').medals;
+let race, world; const built = {}, P = new Flight();
+const RACES = TRACKS.filter(t => t.kind == 'race'), PRACTICE = TRACKS.find(t => t.kind == 'practice');
+let picked = RACES.find(t => t.id == localStorage.getItem('tar-track')) ?? RACES[0]; // the race chosen on the menu
 function course(id) {
   if (world) S.remove(world.root);
   const b = built[id] ??= (r => ({race: r, world: buildWorld(r.gates, r.balls)}))(new Race(track(id), P));
   race = b.race; world = b.world; S.add(world.root);
 }
-course('race');
+course(picked.id);
 const smoke = new Bits(S, 130, new T.SphereGeometry(1, 8, 6), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .8}), 0, true);
 const confetti = new Bits(S, 120, new T.BoxGeometry(.5, .5, .08), new T.MeshBasicMaterial(), 14, false);
 for (let i = 0; i < 120; i++) confetti.m.setColorAt(i, new T.Color(CREAM));
@@ -65,13 +67,14 @@ $('plane-prev').addEventListener('click', () => choose(-1)); $('plane-next').add
 
 // ---- input state
 fit(); const keys = new Set(), stick = {id: null, x: 0, y: 0, ox: 0, oy: 0}; let boostHeld = false;
-let invert = store.get('invert', false), best = store.get('best-score', null), combo = 0, trained = store.get('trained', false);
+const bestKey = t => t == RACES[0] ? 'best-score' : `best-score-${t.id}`; // each race track keeps its own best
+let invert = store.get('invert', false), best = store.get(bestKey(picked), null), combo = 0, trained = store.get('trained', false);
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 function say(text, kind = '') { const d = $('say'); d.textContent = text; d.className = ''; void d.offsetWidth; d.className = 'on ' + kind; }
 function screen(id) { for (const s of ['menu', 'pause', 'end']) $(s).hidden = s != id; frameMenu(); $('hud').hidden = $('touch').hidden = mode() == 'menu' || mode() == 'end'; }
 function release() { keys.clear(); boostHeld = false; stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; $('base').classList.remove('on'); }
 function start(id = race.track.id) { paused = false; course(id); startSound(); release(); race.start(); react(); screen(''); }
-function menu() { paused = false; bestLine(); course('race'); race.demo(); react(); screen('menu'); engine(0, false); }
+function menu() { paused = false; bestLine(); course(picked.id); race.demo(); react(); screen('menu'); engine(0, false); }
 function pause(on) {
   if (on && (mode() == 'race' || mode() == 'count')) { paused = true; release(); engine(0, false); screen('pause'); $('go-on').focus(); }
   else if (!on && paused) { paused = false; screen(''); document.activeElement?.blur(); }
@@ -83,7 +86,7 @@ function finish() {
     $('e-list').innerHTML = `<p>In a race the clock runs, and mistakes cost seconds. Loop and roll signs fill half your boost.</p>`; $('again').textContent = 'Start race'; screen('end'); $('again').focus(); return; }
   $('again').textContent = 'Race again';
   const res = race.result(), rec = best === null || res.total > best, m = res.medal;
-  if (rec) { best = res.total; store.set('best-score', best); } for (let i = 0; i < 50; i++) burst(P.x, P.y + 2, P.z, 1);
+  if (rec) { best = res.total; store.set(bestKey(race.track), best); } for (let i = 0; i < 50; i++) burst(P.x, P.y + 2, P.z, 1);
   $('e-time').textContent = `${num(res.total)} pts`; $('e-title').textContent = m ? `${m[0].toUpperCase() + m.slice(1)} medal!` : 'Course complete'; $('medal').className = m; $('medal').hidden = !m;
   $('e-list').innerHTML = [['Time, with penalties', fmt(res.time)], ['Time bonus', num(res.timeBonus)], [`Balls (${res.balls})`, num(res.ballPoints)], ['Streak bonus', num(res.streakPoints)], ['Penalties', res.penalty ? `+${res.penalty} s` : 'None'], ['Clean gates', `${res.clean} of ${res.gates}`], ['Clean tricks', res.tricks], ['Best score', num(best) + (rec ? ' (new)' : '')]].map(a => `<div><dt>${a[0]}</dt><dd>${a[1]}</dd></div>`).join('');
   screen('end'); $('again').focus();
@@ -193,14 +196,21 @@ hold2('b-boost', () => boostHeld = true, () => boostHeld = false); // The one tr
 hold2('b-trick', () => { const g = race.gates[race.next]; if (g?.trick) return trick(g.trick);
   if (stick.y > .5 && stick.y > Math.abs(stick.x)) trick('loop'); else trick('roll', stick.x < -.3 ? -1 : stick.x > .3 ? 1 : 0); });
 document.addEventListener('contextmenu', e => { if (e.target.closest('#touch')) e.preventDefault(); });
-for (const [id, t] of [['play', 'race'], ['learn', 'practice'], ['again', 'race'], ['restart', undefined]]) $(id).addEventListener('click', e => { e.currentTarget.blur(); start(t); });
+for (const [id, t] of [['play', () => picked.id], ['learn', () => PRACTICE.id], ['again', () => picked.id], ['restart', () => race.track.id]]) $(id).addEventListener('click', e => { e.currentTarget.blur(); start(t()); });
 $('b-pause').addEventListener('click', () => pause(true)); $('go-on').addEventListener('click', () => pause(false)); $('to-menu').addEventListener('click', menu); $('e-menu').addEventListener('click', menu);
 $('invert').checked = invert; $('invert').addEventListener('change', e => { invert = e.target.checked; store.set('invert', invert); });
 $('sound').checked = !store.get('mute', false); setMuted(!$('sound').checked); $('sound').addEventListener('change', e => { setMuted(!e.target.checked); store.set('mute', !e.target.checked); });
-function bestLine() { $('m-best').textContent = best === null ? `Gold: ${num(medals.gold)} points` : `Your best: ${num(best)}. Gold: ${num(medals.gold)} points`; }
+function bestLine() { const gold = `Gold: ${num(picked.medals.gold)} points`; $('m-best').textContent = best === null ? gold : `Your best: ${num(best)}. ${gold}`; }
+// the track picker shows only when there is more than one race to pick from
+function pickTrack(step) {
+  picked = RACES[(RACES.indexOf(picked) + step + RACES.length) % RACES.length]; localStorage.setItem('tar-track', picked.id);
+  best = store.get(bestKey(picked), null); $('track-name').textContent = picked.name; menu();
+}
+$('track-pick').hidden = RACES.length < 2; $('track-name').textContent = picked.name;
+$('track-prev').addEventListener('click', () => pickTrack(-1)); $('track-next').addEventListener('click', () => pickTrack(1));
 
 bestLine(); react(); snap(); $('load').hidden = true; $('play').disabled = $('learn').disabled = false; if (!trained) { $('learn').classList.add('go'); $('play').classList.remove('go'); } screen('menu');
 // for the tests
-window.__g = {step, draw, start: practice => start(practice ? 'practice' : 'race'), P, plane, get gates() { return race.gates; }, zone: () => race.zone(), can: k => race.can(k), cam, trick, r, S, T, look, eye,
+window.__g = {step, draw, start: practice => start(practice ? PRACTICE.id : picked.id), P, plane, get gates() { return race.gates; }, zone: () => race.zone(), can: k => race.can(k), cam, trick, r, S, T, look, eye,
   get s() { const {next, time, pen, meter, clean, tricks, collected: balls, bonus} = race; return {mode: mode(), time, pen, next, meter, clean, tricks, balls, bonus, streak: race.balls.streak, best}; }, set boost(v) { boostHeld = v; }};
 if (!window.__test) { let prev = performance.now(), acc = 0; r.setAnimationLoop(t => { acc += Math.min(.1, (t - prev) / 1000); prev = t; while (acc >= DT) { step(DT); acc -= DT; } engine(P.speed, mode() == 'race' || mode() == 'count'); draw(); }); }

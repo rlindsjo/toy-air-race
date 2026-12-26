@@ -104,6 +104,17 @@ try {
   await page.reload(); await page.waitForFunction(() => window.__g, null, {timeout: 60000});
   s = await page.textContent('#plane-name'); check('the chosen plane is remembered', s == 'P-51B Mustang', s);
 
+  // a track added to the list shows up on the menu, can be flown, and keeps its own best score
+  const extra = await (await browser.newContext()).newPage(), oops = []; extra.on('pageerror', e => oops.push(e.message));
+  if (process.env.THREE_DIR) await extra.route('**/three@*/**', async r => r.fulfill({body: await readFile(join(process.env.THREE_DIR, r.request().url().split(/three@[^/]+\//)[1])), contentType: 'text/javascript'}));
+  await extra.route('**/data/tracks/index.js', r => r.fulfill({contentType: 'text/javascript', body: "import race from './race.js';\nimport practice from './practice.js';\nexport const TRACKS = [race, practice, {...race, id: 'short', name: 'Short race', gates: race.gates.slice(0, 3)}];\nexport const track = id => TRACKS.find(t => t.id == id);\n"}));
+  await extra.addInitScript(() => { window.__test = 1; });
+  await extra.goto(url); await extra.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
+  await extra.click('#track-next'); const picked = await extra.textContent('#track-name'); await extra.click('#play');
+  s = await extra.evaluate(() => { const g = __g; for (let n = 0; g.s.mode != 'end' && n < 9000; n++) g.step(1 / 90, true); return {mode: g.s.mode, gates: g.gates.length, best: +localStorage.getItem('tar-best-score-short'), main: localStorage.getItem('tar-best-score')}; });
+  check('a track added to the list can be picked and flown', picked == 'Short race' && s.mode == 'end' && s.gates == 3 && s.best > 0 && s.main === null && !oops.length, JSON.stringify(s) + oops.join('; '));
+  check('the picker is hidden with only one race', await page.evaluate(() => document.getElementById('track-pick').hidden));
+
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
   await m.tap('#learn');
   s = await m.evaluate(() => { const g = __g; const goTo = () => { for (let k = 0; !(g.gates[g.s.next]?.t == 'loop' && g.zone() == 'early') && k < 12000; k++) g.step(1 / 90, true); g.step(1 / 90); };
