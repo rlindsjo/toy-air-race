@@ -1,0 +1,68 @@
+// Flies the game in headless Chrome with the built-in autopilot and checks the rules.
+// Setup once: cd tests && npm install      Run: npm test
+// Uses the Chrome already on this computer, and needs internet for three.js.
+// THREE_DIR=/path/to/node_modules/three serves three.js from disk instead.
+import {chromium} from 'playwright-core';
+import http from 'node:http';
+import {readFile, mkdir} from 'node:fs/promises';
+import {extname, join, normalize} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url)), shots = fileURLToPath(new URL('./shots/', import.meta.url));
+const type = {'.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary'};
+const server = http.createServer(async (q, a) => {
+  try { const p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)), f = join(root, p == '/' ? 'index.html' : p); const body = await readFile(f); a.writeHead(200, {'content-type': type[extname(f)] || 'application/octet-stream'}); a.end(body); }
+  catch { a.writeHead(404); a.end(); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const url = `http://127.0.0.1:${server.address().port}/`;
+const browser = await chromium.launch({channel: 'chrome', args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+let failed = 0;
+const check = (name, ok, info = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${info ? `  (${info})` : ''}`); };
+
+async function open(options) {
+  const page = await (await browser.newContext(options)).newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  if (process.env.THREE_DIR) await page.route('**/three@*/**', async r => r.fulfill({body: await readFile(join(process.env.THREE_DIR, r.request().url().split(/three@[^/]+\//)[1])), contentType: 'text/javascript'}));
+  await page.addInitScript(() => { window.__test = 1; }); // stops the draw loop: the test steps the game itself
+  await page.goto(url); await page.waitForFunction(() => window.__g, null, {timeout: 60000}); return {page, errors};
+}
+// flies a whole course. ai: true = autopilot, 'boost' = autopilot holding boost
+const fly = (page, practice, ai) => page.evaluate(([practice, ai]) => { const g = __g; g.start(practice); for (let n = 0; g.s.mode != 'end' && n < 90 * 150; n++) g.step(1 / 90, ai); return {...g.s, gates: g.gates.length}; }, [practice, ai]);
+
+try {
+  await mkdir(shots, {recursive: true});
+  const {page, errors} = await open({viewport: {width: 1000, height: 640}});
+  let s = await fly(page, false, true);
+  check('race can be flown without penalties', s.mode == 'end' && s.pen == 0 && s.clean == s.gates, `${s.time.toFixed(1)} s, ${s.clean} of ${s.gates} clean`);
+  const fast = await fly(page, false, 'boost');
+  check('boost is faster', fast.mode == 'end' && fast.pen == 0 && fast.time < s.time - 3, `${fast.time.toFixed(1)} s`);
+  s = await fly(page, true, true); check('practice can be completed', s.mode == 'end' && s.clean == s.gates);
+
+  s = await page.evaluate(() => {
+    const g = __g; g.start(false); for (let k = 0; g.s.next < 1 && k < 9000; k++) g.step(1 / 90, true);
+    const before = g.can('loop'); g.trick('loop'); let held = 0; for (let k = 0; g.P.trick && k < 400; k++) { g.step(1 / 90, true); if (g.can('loop') || g.can('roll')) held++; }
+    const same = g.s.next == 1, locked = !g.can('loop') && !g.can('roll'); g.trick('roll'); g.step(1 / 90, true); const refused = !g.P.trick;
+    for (let k = 0; g.s.next < 2 && k < 900; k++) g.step(1 / 90, true); return {before, held, same, locked, refused, after: g.can('loop')};
+  });
+  check('one trick per gate, unlocked by the next gate', s.before && !s.held && s.same && s.locked && s.refused && s.after, JSON.stringify(s));
+
+  s = await page.evaluate(() => { const g = __g; g.start(false); while (g.s.mode != 'race') g.step(1 / 90, true); const p = g.gates[0].pylons[0]; g.P.reset(p.x, 7, p.z - 20, 0); for (let i = 0; !p.hit && i < 90; i++) g.step(1 / 90, false); return {hit: p.hit, pen: g.s.pen}; });
+  check('hitting a pylon costs 2 s', s.hit && s.pen == 2, `+${s.pen} s`);
+
+  s = await page.evaluate(() => { const g = __g; g.start(false); for (let k = 0; !(g.gates[g.s.next].t == 'loop' && g.zone() == 'early') && k < 9000; k++) g.step(1 / 90, true); const n = g.s.next, pen = g.s.pen; for (let i = 0; g.s.next == n && i < 300; i++) g.step(1 / 90, false); return {next: g.s.next - n, pen: g.s.pen - pen}; });
+  check('flying past a LOOP sign without looping costs 3 s', s.next == 1 && s.pen == 3, `+${s.pen} s`);
+  check('no script errors on desktop', !errors.length, errors.join('; '));
+
+  const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
+  await m.tap('#learn');
+  s = await m.evaluate(() => { const g = __g; const goTo = () => { for (let k = 0; !(g.gates[g.s.next]?.t == 'loop' && g.zone() == 'early') && k < 12000; k++) g.step(1 / 90, true); g.step(1 / 90); };
+    goTo(); const n = g.s.next; let again = false; for (let i = 0; i < 90 * 7; i++) { g.step(1 / 90); again ||= /Try again/.test(document.getElementById('say').textContent); } const stayed = g.s.next == n, pen = g.s.pen; goTo(); g.draw(); return {again, stayed, pen}; });
+  check('a mistake in practice means another try', s.again && s.stayed && s.pen == 0, JSON.stringify(s));
+  await m.screenshot({path: shots + 'phone-loop.png'});
+  await m.tap('#b-loop', {force: true}); s = await m.evaluate(() => { const t = __g.s.tricks; for (let i = 0; i < 400; i++) __g.step(1 / 90); return __g.s.tricks - t; });
+  check('tapping Loop at the sign works', s == 1); check('no script errors on phone', !phone.errors.length, phone.errors.join('; '));
+
+  await page.evaluate(() => { const g = __g; g.start(false); for (let k = 0; !(g.s.next == 4) && k < 9000; k++) g.step(1 / 90, true); for (let i = 0; i < 40; i++) g.step(1 / 90, true); g.draw(); }); await page.screenshot({path: shots + 'desktop-race.png'});
+} finally { await browser.close(); server.close(); }
+console.log(failed ? `\n${failed} failed` : '\nAll passed. Pictures are in tests/shots.'); process.exitCode = failed ? 1 : 0;

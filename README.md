@@ -1,0 +1,30 @@
+# Toy air race
+
+A browser air race with a toy Spitfire. Plain JavaScript and three.js, with no build step.
+
+## Play it locally
+
+    python3 -m http.server 8000
+
+Run it in this folder and open http://localhost:8000. To play on a phone on the same Wi-Fi, open http://YOUR-MAC-IP:8000. Three.js and the font load from the internet.
+
+## Where things are
+
+- `src/course.js`: the track as a short list, medal times and gate sizes. `RACE` is the course and `PRACTICE` the training flight. The guide line follows your changes by itself.
+- `src/plane.js`: flight and cartoon bending. All the handling numbers are in `TUNE` at the top.
+- `src/game.js`: rules, penalties, boost, camera, controls and the autopilot
+- `src/world.js`: sea, islands, clouds, gates, smoke and confetti
+- `src/sound.js`: synthesised sound effects
+- `tests/`: an autopilot test of the rules. Run `npm install` once in that folder, then `npm test`.
+- `planes/`: all seven plane models and the Python source that generates them
+
+To fly another plane, change `toy-spitfire.glb` in `src/game.js` to any file in `planes/models/`.
+
+## Rules
+
+- Follow the golden balls. Each one adds a little boost.
+- Pink signs are trick obstacles: fly under the LOOP bar and loop around it, or barrel roll around the ROLL pole. Press early and the trick starts at the right spot. A clean one fills half the boost meter.
+- One trick per gate: both trick buttons stay locked until the next gate is cleared.
+- Practice flight has one of everything, with no clock. A mistake means another try.
+- Missed gate or wrong side: +3 s. Hit pylon, bar or ring: +2 s.
+- Clean gates, rings and tricks fill the boost meter.
