@@ -81,6 +81,7 @@ The autopilot flies it and reports the time, points, balls and any gate it could
 - `src/core/analyze.js`: flies a track and times the ways through
 - `tools/editor/`: the track editor
 - `src/view/controls.js`: keyboard, thumb stick and buttons
+- `src/view/haptics.js`: what you feel in the app when flying low and hitting things
 - `src/view/spray.js`: the spray when flying low
 - `src/view/camera.js`: the camera that follows the plane
 - `src/view/plane.js`: the model and its cartoon bending

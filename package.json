@@ -3,6 +3,7 @@
   "type": "module",
   "dependencies": {
     "@capacitor/core": "^8.7.2",
+    "@capacitor/haptics": "^8.0.3",
     "@capacitor/ios": "^8.7.2"
   },
   "devDependencies": {

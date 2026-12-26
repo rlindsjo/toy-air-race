@@ -15,6 +15,7 @@ import {Flight} from './core/flight.js';
 import {PlaneView} from './view/plane.js';
 import {chaseCamera} from './view/camera.js';
 import {Spray} from './view/spray.js';
+import {Haptics} from './view/haptics.js';
 import {controls} from './view/controls.js';
 import {TUNE} from './data/physics.js';
 import {startSound, engine, sfx, setMuted, muted} from './view/sound.js';
@@ -47,7 +48,7 @@ course(picked.id);
 const smoke = new Bits(S, 130, new T.SphereGeometry(1, 8, 6), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .8}), 0, true);
 const confetti = new Bits(S, 120, new T.BoxGeometry(.5, .5, .08), new T.MeshBasicMaterial(), 14, false);
 for (let i = 0; i < 120; i++) confetti.m.setColorAt(i, new T.Color(CREAM));
-const spray = new Spray(S);
+const spray = new Spray(S), haptics = new Haptics(window.Capacitor?.Plugins?.Haptics);
 const shadow = new T.Mesh(new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: 0x06335c, transparent: true, opacity: .32, depthWrite: false})); S.add(shadow);
 function fit() { const w = $('stage').clientWidth, h = $('stage').clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 74 : 58; frameMenu(); }
 // on the menu and result screens, slide the view so the plane sits beside the card
@@ -114,7 +115,7 @@ function react() {
       case 'penalty': say(`${e.text}  +${e.seconds} s`, 'bad'); break;
       case 'retry': say(`${e.text}. Try again`, 'bad'); sfx.bad(); break;
       case 'wrong': sfx.bad(); break;
-      case 'hit': sfx.hit(); if (e.pylon) world.wobble(e.pylon); break;
+      case 'hit': sfx.hit(); haptics.hit(); if (e.pylon) world.wobble(e.pylon); break;
       case 'cleared': say(g.item.cheer, 'good'); sfx.good(); burst(P.x + g.fx * 4, P.y + 1, P.z + g.fz * 4); break;
       case 'rounded': say(e.kind == 'loop' ? 'Perfect loop!' : 'Perfect roll!', 'good'); sfx.done(); burst(P.x + g.fx * 5, P.y + 1, P.z + g.fz * 5, 40); break;
       case 'flourish': say(e.kind == 'roll' ? 'Barrel roll!' : 'Loop!', 'good'); break;
@@ -136,7 +137,7 @@ function step(dt, ai) { // ai: for tests, lets the autopilot race. true, 'boost'
   if (race.phase != 'end') world.line.update(dt, race.next, clock0);
   react();
   if (race.phase != 'count' && (puffT += dt) > .025 && (P.trick || race.boosting)) { puffT = 0; const h = P.h; smoke.add(P.x - Math.sin(h) * 2 * Math.cos(P.pitch + P.extraPitch), P.y - Math.sin(P.pitch + P.extraPitch) * 2, P.z - Math.cos(h) * 2 * Math.cos(P.pitch + P.extraPitch), 0, .5, 0, P.trick?.kind == 'loop' ? 1.4 : .3, .7); }
-  world.update(dt, clock0); spray.step(dt, P, race.islands); smoke.step(dt); confetti.step(dt); chase.follow(dt);
+  world.update(dt, clock0); spray.step(dt, P, race.islands); haptics.step(dt, race.phase == 'race' ? spray.near : 0); smoke.step(dt); confetti.step(dt); chase.follow(dt);
 }
 const v3 = new T.Vector3();
 function draw() {
@@ -169,6 +170,8 @@ for (const [id, t] of [['play', () => picked.id], ['learn', () => PRACTICE.id], 
 $('b-pause').addEventListener('click', () => pause(true)); $('go-on').addEventListener('click', () => pause(false)); $('to-menu').addEventListener('click', menu); $('e-menu').addEventListener('click', menu);
 $('invert').checked = invert; $('invert').addEventListener('change', e => { invert = e.target.checked; store.set('invert', invert); });
 $('sound').checked = !store.get('mute', false); setMuted(!$('sound').checked); $('sound').addEventListener('change', e => { setMuted(!e.target.checked); store.set('mute', !e.target.checked); });
+$('vibrate-row').hidden = !haptics.available;
+$('vibrate').checked = haptics.on = store.get('vibrate', true); $('vibrate').addEventListener('change', e => { haptics.on = e.target.checked; store.set('vibrate', haptics.on); });
 function bestLine() { const gold = `Gold: ${num(picked.medals.gold)} points`; $('m-best').textContent = best === null ? gold : `Your best: ${num(best)}. ${gold}`; }
 // the track picker shows only when there is more than one race to pick from
 function pickTrack(step) {
