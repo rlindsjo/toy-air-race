@@ -72,7 +72,7 @@ $('plane-prev').addEventListener('click', () => choose(-1)); $('plane-next').add
 // ---- what the player has chosen
 const chase = chaseCamera(cam, P, still), snap = () => { plane.sync(P); chase.snap(); };
 fit();
-const bestKey = t => t == RACES[0] ? 'best-score' : `best-score-${t.id}`; // each race track keeps its own best
+const bestKey = t => t.id == 'race' ? 'best-score' : `best-score-${t.id}`; // each race track keeps its own best
 let invert = store.get('invert', false), best = store.get(bestKey(picked), null), combo = 0, trained = store.get('trained', false);
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 function say(text, kind = '') { const d = $('say'); d.textContent = text; d.className = ''; void d.offsetWidth; d.className = 'on ' + kind; }
