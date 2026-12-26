@@ -10,10 +10,10 @@ export class Spray {
   constructor(scene) {
     this.bits = new Bits(scene, COUNT, new T.SphereGeometry(1, 8, 6), new T.MeshBasicMaterial({transparent: true, opacity: .85}), 16, false);
     for (let i = 0; i < COUNT; i++) this.bits.m.setColorAt(i, new T.Color(WATER[0]));
-    this.due = this.near = 0; // near: how low the plane is, 0 to 1
+    this.due = 0;
   }
   step(dt, P, islands) {
-    const floor = ground(islands, P.x, P.z), near = this.near = Math.min(1, Math.max(0, (LOW - (P.y - floor)) / (LOW - 2)));
+    const floor = ground(islands, P.x, P.z), near = Math.min(1, Math.max(0, (LOW - (P.y - floor)) / (LOW - 2)));
     this.due = near ? this.due + dt * (60 + 380 * near) : 0; // the lower, the more
     const fx = Math.sin(P.h), fz = Math.cos(P.h), colours = floor ? SAND : WATER;
     for (; this.due >= 1; this.due--) {

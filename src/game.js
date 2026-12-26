@@ -137,7 +137,7 @@ function step(dt, ai) { // ai: for tests, lets the autopilot race. true, 'boost'
   if (race.phase != 'end') world.line.update(dt, race.next, clock0);
   react();
   if (race.phase != 'count' && (puffT += dt) > .025 && (P.trick || race.boosting)) { puffT = 0; const h = P.h; smoke.add(P.x - Math.sin(h) * 2 * Math.cos(P.pitch + P.extraPitch), P.y - Math.sin(P.pitch + P.extraPitch) * 2, P.z - Math.cos(h) * 2 * Math.cos(P.pitch + P.extraPitch), 0, .5, 0, P.trick?.kind == 'loop' ? 1.4 : .3, .7); }
-  world.update(dt, clock0); spray.step(dt, P, race.islands); haptics.step(dt, race.phase == 'race' ? spray.near : 0); smoke.step(dt); confetti.step(dt); chase.follow(dt);
+  world.update(dt, clock0); spray.step(dt, P, race.islands); smoke.step(dt); confetti.step(dt); chase.follow(dt);
 }
 const v3 = new T.Vector3();
 function draw() {

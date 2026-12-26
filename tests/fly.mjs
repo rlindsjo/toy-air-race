@@ -171,7 +171,7 @@ try {
     const fly = y => { felt.length = 0; for (let i = 0; i < 90; i++) { g.P.y = y; g.P.pitch = 0; g.step(1 / 90, false); } return felt.length; };
     const high = fly(12), low = fly(2.5); felt.length = 0; const p = g.gates[0].pylons[0]; g.P.reset(p.x, 7, p.z - 20, 0); for (let i = 0; !p.hit && i < 90; i++) g.step(1 / 90, false);
     const hit = felt.join(); document.getElementById('vibrate').click(); return {high, low, hit, off: fly(2.5), shown: !document.getElementById('vibrate-row').hidden}; });
-  check('low flying and hits are felt in the app', s.high == 0 && s.low > 5 && s.hit == 'HEAVY,ERROR' && s.off == 0 && s.shown, JSON.stringify(s));
+  check('hits are felt in the app, flying low is not', s.high == 0 && s.low == 0 && s.hit == 'HEAVY,ERROR' && s.off == 0 && s.shown, JSON.stringify(s));
   check('the browser has no vibration setting', await page.evaluate(() => document.getElementById('vibrate-row').hidden));
 
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
