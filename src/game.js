@@ -14,6 +14,7 @@ import {RED, CREAM, YELLOW, GREEN, BLUE} from './view/looks.js';
 import {Flight} from './core/flight.js';
 import {PlaneView} from './view/plane.js';
 import {chaseCamera} from './view/camera.js';
+import {Spray} from './view/spray.js';
 import {controls} from './view/controls.js';
 import {TUNE} from './data/physics.js';
 import {startSound, engine, sfx, setMuted, muted} from './view/sound.js';
@@ -46,6 +47,7 @@ course(picked.id);
 const smoke = new Bits(S, 130, new T.SphereGeometry(1, 8, 6), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .8}), 0, true);
 const confetti = new Bits(S, 120, new T.BoxGeometry(.5, .5, .08), new T.MeshBasicMaterial(), 14, false);
 for (let i = 0; i < 120; i++) confetti.m.setColorAt(i, new T.Color(CREAM));
+const spray = new Spray(S);
 const shadow = new T.Mesh(new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: 0x06335c, transparent: true, opacity: .32, depthWrite: false})); S.add(shadow);
 function fit() { const w = $('stage').clientWidth, h = $('stage').clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 74 : 58; frameMenu(); }
 // on the menu and result screens, slide the view so the plane sits beside the card
@@ -134,7 +136,7 @@ function step(dt, ai) { // ai: for tests, lets the autopilot race. true, 'boost'
   if (race.phase != 'end') world.line.update(dt, race.next, clock0);
   react();
   if (race.phase != 'count' && (puffT += dt) > .025 && (P.trick || race.boosting)) { puffT = 0; const h = P.h; smoke.add(P.x - Math.sin(h) * 2 * Math.cos(P.pitch + P.extraPitch), P.y - Math.sin(P.pitch + P.extraPitch) * 2, P.z - Math.cos(h) * 2 * Math.cos(P.pitch + P.extraPitch), 0, .5, 0, P.trick?.kind == 'loop' ? 1.4 : .3, .7); }
-  world.update(dt, clock0); smoke.step(dt); confetti.step(dt); chase.follow(dt);
+  world.update(dt, clock0); spray.step(dt, P, race.islands); smoke.step(dt); confetti.step(dt); chase.follow(dt);
 }
 const v3 = new T.Vector3();
 function draw() {
@@ -180,6 +182,6 @@ $('track-prev').addEventListener('click', () => pickTrack(-1)); $('track-next').
 $('m-install').hidden = !(navigator.standalone === false && matchMedia('(pointer:coarse)').matches);
 bestLine(); react(); snap(); $('load').hidden = true; $('play').disabled = $('learn').disabled = false; if (!trained) { $('learn').classList.add('go'); $('play').classList.remove('go'); } screen('menu');
 // for the tests
-window.__g = {step, draw, start: practice => start(practice ? PRACTICE.id : picked.id), P, plane, get gates() { return race.gates; }, zone: () => race.zone(), can: k => race.can(k), cam, trick, r, S, T, look: chase.look, eye: chase.eye,
+window.__g = {step, draw, spray, start: practice => start(practice ? PRACTICE.id : picked.id), P, plane, get gates() { return race.gates; }, zone: () => race.zone(), can: k => race.can(k), cam, trick, r, S, T, look: chase.look, eye: chase.eye,
   get s() { const {next, time, pen, meter, clean, tricks, collected: balls, bonus} = race; return {mode: mode(), time, pen, next, meter, clean, tricks, balls, bonus, streak: race.balls.streak, best}; }, set boost(v) { pad.boost = v; }};
 if (!window.__test) { let prev = performance.now(), acc = 0; r.setAnimationLoop(t => { acc += Math.min(.1, (t - prev) / 1000); prev = t; while (acc >= DT) { step(DT); acc -= DT; } engine(P.speed, mode() == 'race' || mode() == 'count'); draw(); }); }

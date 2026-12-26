@@ -66,6 +66,10 @@ try {
   s = await page.evaluate(() => { const g = __g; g.start(false); for (let k = 0; g.s.streak < 5 && k < 9000; k++) g.step(1 / 90, true); const had = g.s.streak, balls = g.s.balls;
     g.P.x += 12; for (let i = 0; i < 90; i++) g.step(1 / 90, false); return {had, now: g.s.streak, missed: g.s.balls == balls}; });
   check('missing a ball ends the streak', s.had == 5 && s.now == 0 && s.missed, JSON.stringify(s));
+  s = await page.evaluate(() => { const g = __g; g.start(false); while (g.s.mode != 'race') g.step(1 / 90, true);
+    const fly = y => { for (let i = 0; i < 90; i++) { g.P.y = y; g.P.pitch = 0; g.step(1 / 90, false); } return g.spray.flying; };
+    const high = fly(12), low = fly(2.5); g.draw(); return {high, low, later: fly(12)}; });
+  check('flying low throws up spray', s.high == 0 && s.low > 40 && s.later == 0, JSON.stringify(s));
   check('no script errors on desktop', !errors.length, errors.join('; '));
 
   const flown = {};
