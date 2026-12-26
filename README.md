@@ -25,7 +25,8 @@ The game is only static files, so any web server can host it. From this folder:
 
 - `src/data/tracks/`: one file per track, listing its gates and medal scores. The guide line follows your changes by itself.
 - `src/core/`: the game logic, which runs without a browser
-- `src/core/course.js`: turns a track into positions and the ideal line. Gate sizes are there too.
+- `src/core/course.js`: turns a track into positions and the ideal line. The rules that judge items are in `src/core/rules.js`.
+- `src/data/items.js`: what each item is made of, how it is passed and its sizes
 - `src/data/scoring.js`: points and penalty seconds
 - `src/data/physics.js`: all the handling and boost numbers
 - `src/core/flight.js`: how the plane moves

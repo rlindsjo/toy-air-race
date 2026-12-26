@@ -1,6 +1,6 @@
 // Everything you see except the plane: sea, islands, clouds, gates, smoke and confetti.
 import * as T from 'three';
-import {RING_R, HALF, PYLON_H, POLE, ROLL_R} from './core/course.js';
+import {RING_R, HALF, PYLON_H, POLE, ROLL_R} from './data/items.js';
 import {random} from './core/random.js';
 import {SEED, placeIslands, middle, reach} from './core/islands.js';
 export const RED = 0xe8402f, CREAM = 0xfff6e6, YELLOW = 0xffb71f, NAVY = 0x17408f, GREEN = 0x37b26b, PINK = 0xe23f97; // pink always means: do a trick here

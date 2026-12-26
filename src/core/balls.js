@@ -1,5 +1,6 @@
 // The balls along the ideal line: where they are, which are collected or missed, and the streak.
-import {ROLL_R, racingLine} from './course.js';
+import {racingLine} from './course.js';
+import {ROLL_R} from '../data/items.js';
 import {curvePoint} from './curve.js';
 import {SCORING} from '../data/scoring.js';
 

@@ -1,5 +1,5 @@
 // How a plane moves. It has no looks: it notes what happened in `events`, for the drawing code to react to.
-import {ROLL_R} from './course.js';
+import {ROLL_R} from '../data/items.js';
 import {TUNE} from '../data/physics.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t);

@@ -6,5 +6,5 @@ export const TUNE = {
   rollTime: .75, rollShift: 6, loopR: 7.5, ceiling: 38,
   zip: 4, zipMax: 12, zipFade: 4, // extra speed per swirl ball, its limit, and how fast it wears off
 };
-// The boost meter runs from 0 to 1. `fill` is what each thing adds, `burn` what a second of boost uses.
-export const BOOST = {start: .3, burn: .34, fill: {gate: .08, ring: .12, ball: .012, free: .12, trick: .5}};
+// The boost meter runs from 0 to 1. `fill` is what each thing adds (items say their own in items.js), `burn` what a second of boost uses.
+export const BOOST = {start: .3, burn: .34, fill: {ball: .012, free: .12, trick: .5}};

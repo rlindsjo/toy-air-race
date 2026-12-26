@@ -4,7 +4,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {TRACKS, track} from './data/tracks/index.js';
 import {PLANES} from './data/planes.js';
-import {layout, RING_R, HALF, PYLON_H, POLE} from './core/course.js';
+import {layout} from './core/course.js';
+import {RING_R, PYLON_H, POLE} from './data/items.js';
+import * as rules from './core/rules.js';
 import {Balls} from './core/balls.js';
 import {ground} from './core/islands.js';
 import {SCORING} from './data/scoring.js';
@@ -84,10 +86,7 @@ function finish() {
 function burst(x, y, z, n = 26) { const c = [RED, YELLOW, CREAM, GREEN, 0x3f7be8], q = P.speed * 1.05; for (let i = 0; i < n; i++) confetti.add(x, y, z, Math.sin(P.h) * q + (Math.random() - .5) * 16, Math.random() * 11, Math.cos(P.h) * q + (Math.random() - .5) * 16, .9 + Math.random() * .6, .6 + Math.random() * .5, c[i % 5]); }
 // ---- tricks. One per gate: after a trick the trick button stays locked until you clear another gate.
 // At a loop or roll sign you can press early, and the trick starts by itself at the right spot.
-function zone(g = gates[next]) { // where the plane is relative to a trick obstacle
-  if (!g?.trick || P.trick) return ''; const q = local(g), from = g.t == 'loop' ? -2 : -POLE / 2 - 1, to = g.t == 'loop' ? 5 : -POLE / 2 + 9;
-  if (q.f < from - 34 || q.f > to) return ''; const ok = g.t == 'loop' ? Math.abs(q.r) < HALF && P.y < g.y - 4 : Math.hypot(q.r, P.y - g.y) < 11; return !ok ? 'off' : q.f < from ? 'early' : 'now';
-}
+const zone = (g = gates[next]) => P.trick ? '' : rules.zone(g, P); // where the plane is relative to a trick item
 function can(kind) { const g = gates[next]; if (mode != 'race' || P.trick || !g) return false; return g.trick ? g.trick == kind && /early|now/.test(zone()) && !queued : lock != next && !practice; }
 function trick(kind, dir = 0) {
   if (!can(kind)) { if (mode == 'race' && !P.trick && !queued) say(practice || gates[next].trick ? gates[next].trick == kind ? 'Closer first' : 'Not here' : 'Clear a gate first', 'note'); return; }
@@ -101,27 +100,15 @@ function fine(s, why) { if (practice) { say(why, 'bad'); return; } pen += s; say
 function retry(why) { const g = gates[next]; say(`${why}. Try again`, 'bad'); sfx.bad(); P.reset(g.x - g.fx * 85, g.trick ? g.aimY : 8, g.z - g.fz * 85, g.h); g.knock = 0; g.pylons.forEach(p => p.hit = false); line.reset(next); queued = null; snap(); }
 
 // ---- gates
-const local = g => { const dx = P.x - g.x, dz = P.z - g.z; return {f: dx * g.fx + dz * g.fz, r: dx * g.rx + dz * g.rz}; };
-function why(g, at, v) { // say what went wrong, not only that it did
-  if (g.trick) return g.trick == 'loop' ? 'No loop' : 'No roll'; if (v == 'wrong') return g.side > 0 ? 'Pass on the right' : g.side ? 'Pass on the left' : g.t == 'over' ? 'Go over green' : 'Go under red';
-  const dy = P.y - g.aimY, dx = at.r - g.aimR; return Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'Too far right' : 'Too far left' : dy > 0 ? 'Too high' : 'Too low';
-}
-function judge(g, at) { // at.r: metres right of centre when crossing the gate's plane
-  const a = Math.abs(at.r);
-  if (g.t == 'ring') { const d = Math.hypot(at.r, P.y - g.y); return d < RING_R - 1 ? 'ok' : d < RING_R + 1.4 ? 'hit' : 'miss'; }
-  if (g.side) return a > 26 ? 'miss' : at.r * g.side > 0 ? 'ok' : 'wrong';
-  if (a > HALF) return 'miss';
-  if (g.t == 'over') return P.y > g.y + .4 ? 'ok' : 'wrong'; if (g.t == 'under') return P.y < g.y - .4 ? 'ok' : 'wrong';
-  return P.y < PYLON_H + 1 ? 'ok' : 'miss';
-}
+const local = g => rules.local(g, P);
 function pass() {
-  const g = gates[next], at = local(g); if (P.trick?.around) return; if (at.f < (g.t == 'loop' ? 5 : g.t == 'roll' ? -POLE / 2 + 9 : 0)) return;
-  const v = g.trick ? 'miss' : judge(g, at), knocked = g.knock || g.pylons.some(p => p.hit); g.done = v == 'ok' ? 1 : -1;
-  if (practice && v != 'ok') return retry(v == 'hit' ? 'Aim for the middle' : why(g, at, v));
-  if (v == 'ok') { if (!knocked) clean++; meter = Math.min(1, meter + (g.t == 'ring' ? FILL.ring : FILL.gate)); say(g.t == 'ring' ? 'Clean ring!' : g.t == 'finish' ? 'Finish!' : 'Clean!', 'good'); sfx.good(); burst(P.x + g.fx * 4, P.y + 1, P.z + g.fz * 4); }
+  const g = gates[next]; if (P.trick?.around) return; if (local(g).f < rules.judgedAt(g)) return;
+  const v = rules.judge(g, P), knocked = g.knock || g.pylons.some(p => p.hit); g.done = v == 'ok' ? 1 : -1;
+  if (practice && v != 'ok') return retry(v == 'hit' ? 'Aim for the middle' : rules.why(g, P, v));
+  if (v == 'ok') { if (!knocked) clean++; meter = Math.min(1, meter + g.item.boost); say(g.item.cheer, 'good'); sfx.good(); burst(P.x + g.fx * 4, P.y + 1, P.z + g.fz * 4); }
   else if (v == 'hit') { fine(COST.hit, 'Clipped the ring'); P.bump(); sfx.hit(); }
   else if (v == 'wrong' && knocked) sfx.bad(); // already fined for the hit
-  else { fine(COST[v], why(g, at, v)); sfx.bad(); }
+  else { fine(COST[v], rules.why(g, P, v)); sfx.bad(); }
   if (++next >= gates.length) finish();
 }
 function rounded(k) { // a loop or roll around its obstacle has just ended
@@ -132,8 +119,8 @@ function rounded(k) { // a loop or roll around its obstacle has just ended
 function collide() {
   const pts = P.points();
   for (const g of gates.slice(Math.max(0, next - 1), next + 2)) {
-    for (const p of g.pylons) if (!p.hit && pts.some(q => q.y < PYLON_H && Math.hypot(q.x - p.x, q.z - p.z) < 1.45 - .85 * q.y / PYLON_H + .1)) { p.hit = true; p.wob = 1; P.bump(); fine(COST.hit, 'Pylon hit'); sfx.hit(); }
-    if (g.bar && !g.knock && pts.some(q => Math.abs(q.y - g.y) < .6 && Math.abs((q.x - g.x) * g.fx + (q.z - g.z) * g.fz) < .7 && Math.abs((q.x - g.x) * g.rx + (q.z - g.z) * g.rz) < HALF)) { g.knock = 1; P.bump(); fine(COST.hit, 'Bar hit'); sfx.hit(); }
+    for (const p of g.pylons) if (!p.hit && rules.touchesPylon(pts, p)) { p.hit = true; p.wob = 1; P.bump(); fine(COST.hit, 'Pylon hit'); sfx.hit(); }
+    if (g.bar && !g.knock && rules.touchesBar(pts, g)) { g.knock = 1; P.bump(); fine(COST.hit, 'Bar hit'); sfx.hit(); }
   }
   for (const q of world.islands) { const d = Math.hypot(P.x - q.x, P.z - q.z); if (d < q.r) { const top = q.h * Math.sqrt(1 - (d / q.r) ** 2) + 2; if (P.y < top) { P.y += Math.min(top - P.y, .6); P.pitch = Math.max(P.pitch, .5); } } }
 }
@@ -204,11 +191,10 @@ function draw() {
     const off = behind || Math.abs(v3.x) > .95 || Math.abs(v3.y) > .95; n.hidden = !off; if (off) { const m = Math.max(Math.abs(v3.x), Math.abs(v3.y)) || 1, x = v3.x / m, y = v3.y / m; n.style.left = 50 + x * 40 + '%'; n.style.top = 50 - y * 34 + '%'; n.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(x * cam.aspect, y)}rad)`; } } else n.hidden = true;
   if (mode == 'race' || mode == 'count') hud(); r.render(S, cam);
 }
-const TASK = {gate: 'Between the pylons', finish: 'Through the finish', ring: 'Through the ring', over: 'Over the green bar', under: 'Under the red bar', right: 'Pass on the right', left: 'Pass on the left', loop: 'Fly under the bar, then loop', roll: 'Fly beside the pole, then roll'};
 const coarse = matchMedia('(any-pointer:coarse)').matches; let shown = '';
 function hud() {
   const g = gates[Math.min(next, gates.length - 1)], z = zone(g), hot = !!g.trick && !queued && /early|now/.test(z), key = g.trick == 'loop' ? ['Tap Loop now!', 'Press F now!'] : ['Tap Roll now!', 'Press F now!'];
-  const text = P.trick?.around ? 'Hold on!' : queued ? 'Ready…' : hot ? key[coarse ? 0 : 1] : z == 'off' ? g.t == 'loop' ? 'Lower! Get under the bar' : 'Closer to the pole' : TASK[g.t];
+  const text = P.trick?.around ? 'Hold on!' : queued ? 'Ready…' : hot ? key[coarse ? 0 : 1] : z == 'off' ? g.t == 'loop' ? 'Lower! Get under the bar' : 'Closer to the pole' : g.item.task;
   if (text != shown) { shown = $('task').textContent = text; } $('task').className = hot || queued || P.trick?.around ? 'hot' : '';
   const b = $('b-trick'), label = hot ? g.trick == 'loop' ? 'Loop' : 'Roll' : 'Trick'; if (b.textContent != label) b.textContent = label; // at a sign it names the trick
   b.classList.toggle('off', !can('loop') && !can('roll')); b.classList.toggle('hot', hot);

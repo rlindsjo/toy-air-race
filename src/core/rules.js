@@ -1,0 +1,45 @@
+// The rules for each item: was it flown right, what was hit, and where a trick can start.
+// `g` is a gate placed by course.js, with its definition in g.item. `p` is the plane's position.
+import {HALF, PYLON_H, HIT} from '../data/items.js';
+
+/** The plane seen from a gate: f metres past it, r metres to the right of its centre. */
+export const local = (g, p) => { const dx = p.x - g.x, dz = p.z - g.z; return {f: dx * g.fx + dz * g.fz, r: dx * g.rx + dz * g.rz}; };
+
+/** Judged when the plane crosses the item's plane: 'ok', 'hit', 'miss' or 'wrong'. */
+export function judge(g, p) {
+  const at = local(g, p), a = Math.abs(at.r);
+  switch (g.item.pass) {
+    case 'ring': { const d = Math.hypot(at.r, p.y - g.y); return d < g.item.ring - 1 ? 'ok' : d < g.item.ring + 1.4 ? 'hit' : 'miss'; }
+    case 'side': return a > 26 ? 'miss' : at.r * g.side > 0 ? 'ok' : 'wrong';
+    case 'over': return a > HALF ? 'miss' : p.y > g.y + .4 ? 'ok' : 'wrong';
+    case 'under': return a > HALF ? 'miss' : p.y < g.y - .4 ? 'ok' : 'wrong';
+    case 'between': return a > HALF ? 'miss' : p.y < PYLON_H + 1 ? 'ok' : 'miss';
+    default: return 'miss'; // flown past a trick item without the trick
+  }
+}
+
+/** What went wrong, in words. */
+export function why(g, p, verdict) {
+  if (g.trick) return g.trick == 'loop' ? 'No loop' : 'No roll';
+  if (verdict == 'wrong') return g.item.wrong;
+  const dy = p.y - g.aimY, dx = local(g, p).r - g.aimR;
+  return Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'Too far right' : 'Too far left' : dy > 0 ? 'Too high' : 'Too low';
+}
+
+/** How far past a gate the plane is when it is judged. A trick item waits until a trick can no longer start. */
+export const judgedAt = g => g.trick ? g.item.window[1] : 0;
+
+/** Where the plane is relative to a trick item: '' not near, 'early', 'now', or 'off' (near, but in the wrong place for it). */
+export function zone(g, p) {
+  if (!g?.trick) return '';
+  const q = local(g, p), [from, to] = g.item.window;
+  if (q.f < from - 34 || q.f > to) return '';
+  const ok = g.trick == 'loop' ? Math.abs(q.r) < HALF && p.y < g.y - 4 : Math.hypot(q.r, p.y - g.y) < 11;
+  return !ok ? 'off' : q.f < from ? 'early' : 'now';
+}
+
+/** Does any of these points on the airframe touch a pylon standing at (x, z)? */
+export const touchesPylon = (points, pylon) => points.some(q => q.y < PYLON_H && Math.hypot(q.x - pylon.x, q.z - pylon.z) < HIT.pylon.radius - HIT.pylon.taper * q.y / PYLON_H + HIT.pylon.margin);
+
+/** Or the bar across a gate? */
+export const touchesBar = (points, g) => points.some(q => Math.abs(q.y - g.y) < HIT.bar.height && Math.abs((q.x - g.x) * g.fx + (q.z - g.z) * g.fz) < HIT.bar.depth && Math.abs((q.x - g.x) * g.rx + (q.z - g.z) * g.rz) < HALF);
