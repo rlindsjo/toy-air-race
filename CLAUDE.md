@@ -23,6 +23,22 @@ A short browser air race: a cartoon toy Spitfire flies a timed course of pylons,
 - After changing the course, reset the saved best time by renaming the `best-score` key in `src/game.js`, and set new medal scores from the autopilot runs.
 - It has to work with touch on a phone, upright and sideways, as well as with a keyboard.
 
+## Code structure
+
+The owner's rules. The code does not meet them yet: move towards them, and never further away.
+
+- **Game logic is separate from presentation.** Flight, gates, touches and hits, balls, streaks, scoring, penalties and the autopilot live in `src/core/`. Nothing there uses three.js, the page, sound or storage. It takes input and a time step, keeps the state and reports events (gate cleared, pylon hit).
+- **Presentation only shows.** Drawing, sound, menus and controls read the state and react to events. They never decide an outcome, and the game must play the same without them.
+- **Data is separate from code.** Tracks only say which items go where. What an item is (size, hit shape, how it is passed, its points) is defined once, apart from the tracks. How an item looks belongs to presentation.
+- **The core is tested without a browser,** with Node's built-in test runner. The browser test checks that the two sides are connected.
+- When files move, update `deploy.sh`, which only copies `src/*.js`, and the file map in `README.md`.
+
+## Commits
+
+- One change per commit. Split functionality wherever it reasonably can be split.
+- Moving or restructuring code is never in the same commit as a change in how the game behaves.
+- Short messages that say what changed.
+
 ## Before each commit
 
     cd tests && npm install   # first time only
