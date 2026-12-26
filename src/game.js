@@ -2,7 +2,8 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {layout, RACE, PRACTICE, MEDALS, RING_R, HALF, PYLON_H, POLE, PAR, TIME_POINTS, BALL_POINTS, STREAK, STREAK_POINTS} from './course.js';
+import {TRACKS, track} from './data/tracks/index.js';
+import {layout, RING_R, HALF, PYLON_H, POLE, PAR, TIME_POINTS, BALL_POINTS, STREAK, STREAK_POINTS} from './course.js';
 import {buildWorld, Bits, RED, CREAM, YELLOW, GREEN, PINK} from './world.js';
 import {Plane, TUNE} from './plane.js';
 import {startSound, engine, sfx, setMuted, muted} from './sound.js';
@@ -21,8 +22,8 @@ S.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).te
 const sun = new T.DirectionalLight(0xfff1d6, 2.4); sun.position.set(3, 6, 2); S.add(sun, new T.HemisphereLight(0xcfeaff, 0xffe2bd, .7));
 S.background = new T.Color(0x8fd4fa); S.fog = new T.Fog(0x9bdafb, 130, 520);
 await document.fonts?.load('600 40px Fredoka').catch(() => {}); // the signs use it
-let gates, world; const built = {};
-function course(id) { if (world) S.remove(world.root); const b = built[id] ??= (g => ({g, w: buildWorld(g)}))(layout(id == 'practice' ? PRACTICE : RACE)); gates = b.g; world = b.w; S.add(world.root); }
+let gates, world; const built = {}, medals = TRACKS.find(t => t.kind == 'race').medals;
+function course(id) { if (world) S.remove(world.root); const b = built[id] ??= (g => ({g, w: buildWorld(g)}))(layout(track(id).gates)); gates = b.g; world = b.w; S.add(world.root); }
 course('race');
 const smoke = new Bits(S, 130, new T.SphereGeometry(1, 8, 6), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .8}), 0, true);
 const confetti = new Bits(S, 120, new T.BoxGeometry(.5, .5, .08), new T.MeshBasicMaterial(), 14, false);
@@ -69,7 +70,7 @@ function finish() {
   if (practice) { mode = 'end'; engine(0, false); sfx.done(); store.set('trained', trained = true); $('medal').hidden = true; $('e-title').textContent = "You're ready to race"; $('e-time').textContent = '';
     $('e-list').innerHTML = `<p>In a race the clock runs, and mistakes cost seconds. Loop and roll signs fill half your boost.</p>`; $('again').textContent = 'Start race'; screen('end'); $('again').focus(); return; }
   $('again').textContent = 'Race again';
-  const t = time + pen, timeBonus = Math.round(Math.max(0, PAR - t) * TIME_POINTS), total = timeBonus + points(), m = total >= MEDALS.gold ? 'gold' : total >= MEDALS.silver ? 'silver' : total >= MEDALS.bronze ? 'bronze' : '', rec = best === null || total > best;
+  const t = time + pen, timeBonus = Math.round(Math.max(0, PAR - t) * TIME_POINTS), total = timeBonus + points(), m = total >= medals.gold ? 'gold' : total >= medals.silver ? 'silver' : total >= medals.bronze ? 'bronze' : '', rec = best === null || total > best;
   if (rec) { best = total; store.set('best-score', total); } mode = 'end'; engine(0, false); sfx.done(); for (let i = 0; i < 50; i++) burst(P.x, P.y + 2, P.z, 1);
   $('e-time').textContent = `${num(total)} pts`; $('e-title').textContent = m ? `${m[0].toUpperCase() + m.slice(1)} medal!` : 'Course complete'; $('medal').className = m; $('medal').hidden = !m;
   $('e-list').innerHTML = [['Time, with penalties', fmt(t)], ['Time bonus', num(timeBonus)], [`Balls (${balls})`, num(balls * BALL_POINTS)], ['Streak bonus', num(bonus * STREAK_POINTS)], ['Penalties', pen ? `+${pen} s` : 'None'], ['Clean gates', `${clean} of ${gates.length}`], ['Clean tricks', tricks], ['Best score', num(best) + (rec ? ' (new)' : '')]].map(a => `<div><dt>${a[0]}</dt><dd>${a[1]}</dd></div>`).join('');
@@ -238,7 +239,7 @@ for (const [id, p] of [['play', false], ['learn', true], ['again', false], ['res
 $('b-pause').addEventListener('click', () => pause(true)); $('go-on').addEventListener('click', () => pause(false)); $('to-menu').addEventListener('click', menu); $('e-menu').addEventListener('click', menu);
 $('invert').checked = invert; $('invert').addEventListener('change', e => { invert = e.target.checked; store.set('invert', invert); });
 $('sound').checked = !store.get('mute', false); setMuted(!$('sound').checked); $('sound').addEventListener('change', e => { setMuted(!e.target.checked); store.set('mute', !e.target.checked); });
-function bestLine() { $('m-best').textContent = best === null ? `Gold: ${num(MEDALS.gold)} points` : `Your best: ${num(best)}. Gold: ${num(MEDALS.gold)} points`; }
+function bestLine() { $('m-best').textContent = best === null ? `Gold: ${num(medals.gold)} points` : `Your best: ${num(best)}. Gold: ${num(medals.gold)} points`; }
 
 bestLine(); place(); $('load').hidden = true; $('play').disabled = $('learn').disabled = false; if (!trained) { $('learn').classList.add('go'); $('play').classList.remove('go'); } screen('menu');
 window.__g = {step, draw, start, P, get gates() { return gates; }, zone, can, pilot, cam, trick, r, S, T, look, eye, get s() { return {mode, time, pen, next, meter, clean, tricks, balls, bonus, streak: world.line.streak, best}; }, set boost(v) { boostHeld = v; }};

@@ -31,7 +31,7 @@ The owner's rules. The code does not meet them yet: move towards them, and never
 - **Presentation only shows.** Drawing, sound, menus and controls read the state and react to events. They never decide an outcome, and the game must play the same without them.
 - **Data is separate from code.** Tracks only say which items go where. What an item is (size, hit shape, how it is passed, its points) is defined once, apart from the tracks. How an item looks belongs to presentation.
 - **The core is tested without a browser,** with Node's built-in test runner. The browser test checks that the two sides are connected.
-- When files move, update `deploy.sh`, which only copies `src/*.js`, and the file map in `README.md`.
+- When files move, update the file map in `README.md`. `deploy.sh` copies every `.js` file under `src/`.
 
 ## Commits
 

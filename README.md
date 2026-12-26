@@ -16,14 +16,15 @@ The game is only static files, so any web server can host it. From this folder:
     ./deploy.sh user@example.com:/var/www/html/air-race             # uploads
 
 - You need SSH access to the server, and rsync installed on it. The destination's parent folder must already exist.
-- It copies `index.html`, `src/*.js` and `planes/models/*.glb`, readable by everyone, and never deletes anything on the server. If a file is removed from the game, remove it on the server by hand.
+- It copies `index.html`, the code in `src/` and `planes/models/*.glb`, readable by everyone, and never deletes anything on the server. If a file is removed from the game, remove it on the server by hand.
 - Open the folder's address with a trailing slash, for example https://example.com/air-race/.
 - The server must send `.js` files as `text/javascript`, which nearly all do. Players' browsers also fetch three.js from jsDelivr and the font from Google Fonts.
 - To update, run it again. If browsers keep showing the old version, have the server send `Cache-Control: no-cache`.
 
 ## Where things are
 
-- `src/course.js`: the track as a short list, medal times and gate sizes. `RACE` is the course and `PRACTICE` the training flight. The guide line follows your changes by itself.
+- `src/data/tracks/`: one file per track, listing its gates and medal scores. The guide line follows your changes by itself.
+- `src/course.js`: turns a track into positions and the ideal line. Scoring numbers and gate sizes
 - `src/plane.js`: flight and cartoon bending. All the handling numbers are in `TUNE` at the top.
 - `src/game.js`: rules, penalties, boost, camera, controls and the autopilot
 - `src/world.js`: sea, islands, clouds, gates, smoke and confetti
