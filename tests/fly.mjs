@@ -140,6 +140,14 @@ try {
   await editor.click('#add'); await editor.selectOption('#t', 'loop'); const added = await count(), made = await editor.evaluate(() => __editor.state.track.gates[__editor.state.sel]);
   await editor.click('#undo'); await editor.click('#undo');
   check('the editor adds, changes and undoes a gate', added == before + 1 && made.t == 'loop' && made.y == 15 && await count() == before && !broke.length, JSON.stringify(made) + broke.join('; '));
+  // draw a wobbly line to the third gate, then smooth it
+  await editor.click('#gates li:nth-child(3)'); await editor.click('#draw');
+  const spots = await editor.evaluate(async () => { const m = await import('./map.js'), gates = __editor.state.gates, a = gates[1], b = gates[2], box = document.getElementById('map').getBoundingClientRect();
+    return Array.from({length: 30}, (_, k) => { const t = k / 29, wob = (k % 2 ? 3 : -3) + 8 * Math.sin(t * Math.PI), [x, y] = m.toScreen({x: a.x + (b.x - a.x) * t + b.rx * wob, z: a.z + (b.z - a.z) * t + b.rz * wob}); return [x + box.left, y + box.top]; }); });
+  await editor.mouse.move(...spots[0]); await editor.mouse.down(); for (const p of spots) await editor.mouse.move(...p); await editor.mouse.up();
+  const bumps = () => editor.evaluate(() => { const v = __editor.state.track.gates[2].via ?? []; return {n: v.length, rough: v.slice(1, -1).reduce((s, p, i) => s + Math.abs(v[i][1] - 2 * p[1] + v[i + 2][1]), 0), side: Math.max(...v.map(p => Math.abs(p[1])))}; });
+  const drawn = await bumps(); await editor.click('#smooth'); const smoothed = await bumps();
+  check('a drawn line becomes points, and smoothing evens them out', drawn.n == 7 && drawn.side > 4 && smoothed.rough < drawn.rough && !broke.length, JSON.stringify({drawn, smoothed}) + broke.join('; '));
   await editor.screenshot({path: shots + 'editor.png'});
 
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
