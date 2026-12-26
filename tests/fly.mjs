@@ -65,6 +65,9 @@ try {
   check('missing a ball ends the streak', s.had == 5 && s.now == 0 && s.missed, JSON.stringify(s));
   check('no script errors on desktop', !errors.length, errors.join('; '));
 
+  s = await page.evaluate(() => { const g = __g, q = g.P.obj.rotation; g.start(false); for (let i = 0; i < 90 * 14; i++) g.step(1 / 90, true); const before = q.y; g.start(false); g.step(1 / 90); return {before: +before.toFixed(2), x: q.x, y: q.y, z: q.z}; });
+  check('the plane faces the first gate during the countdown', Math.abs(s.before) > .2 && !s.x && !s.y && !s.z, JSON.stringify(s));
+
   const names = [];
   for (let i = 0; i < 7; i++) {
     await page.evaluate(() => { __g.start(false); document.getElementById('to-menu').click(); });

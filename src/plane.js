@@ -24,6 +24,7 @@ export class Plane {
   }
   reset(x, y, z, h) {
     Object.assign(this, {x, y, z, h, pitch: 0, bank: 0, yawRate: 0, speed: TUNE.cruise, trick: null, stun: 0, zip: 0, extraRoll: 0, extraPitch: 0, sx: 0, sy: 0});
+    this.extraRoll = this.extraPitch = 0; this.obj.position.set(x, y, z); this.obj.rotation.set(0, h, 0, 'YXZ'); // show it right away, also before it moves
     this.len = new Spring(130, 9); this.flat = new Spring(150, 10); this.flex = new Spring(110, 8); this.bend = new Spring(70, 10); this.nod = new Spring(70, 10);
   }
   /** kind: 'roll' or 'loop'. around: the trick gate to circle, if any. Returns false while another trick is running. */
