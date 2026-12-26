@@ -128,6 +128,12 @@ try {
   s = {safari: await hint(false), installed: await hint(true), other: await hint(null)};
   check('only iPhone Safari is told about the Home Screen', s.safari && !s.installed && !s.other, JSON.stringify(s));
 
+  const mine = await (await browser.newContext()).newPage();
+  await mine.addInitScript(() => { window.__test = 1; localStorage.setItem('tar-draft', JSON.stringify({id: 'draft', kind: 'race', name: 'My draft', medals: {gold: 3, silver: 2, bronze: 1}, gates: [{t: 'gate', d: 110, a: 0}, {t: 'finish', d: 90, a: 10, via: [[.5, 6, 0]]}]})); });
+  await mine.goto(url + '?draft'); await mine.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
+  await mine.click('#play'); s = await mine.evaluate(() => { const g = __g; for (let n = 0; g.s.mode != 'end' && n < 9000; n++) g.step(1 / 90, true); return {mode: g.s.mode, gates: g.gates.length, name: document.getElementById('track-name').textContent}; });
+  check('a draft from the editor can be flown', s.mode == 'end' && s.gates == 2 && s.name == 'My draft', JSON.stringify(s));
+
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
   await m.tap('#learn');
   s = await m.evaluate(() => { const g = __g; const goTo = () => { for (let k = 0; !(g.gates[g.s.next]?.t == 'loop' && g.zone() == 'early') && k < 12000; k++) g.step(1 / 90, true); g.step(1 / 90); };

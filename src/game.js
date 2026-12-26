@@ -33,11 +33,13 @@ const sun = new T.DirectionalLight(0xfff1d6, 2.4); sun.position.set(3, 6, 2); S.
 S.background = new T.Color(0x8fd4fa); S.fog = new T.Fog(0x9bdafb, 130, 520);
 await document.fonts?.load('600 40px Fredoka').catch(() => {}); // the signs use it
 let race, world; const built = {}, P = new Flight();
-const RACES = TRACKS.filter(t => t.kind == 'race'), PRACTICE = TRACKS.find(t => t.kind == 'practice');
-let picked = RACES.find(t => t.id == localStorage.getItem('tar-track')) ?? RACES[0]; // the race chosen on the menu
+// index.html?draft also offers the track being made in the editor (tools/editor/)
+const draft = new URLSearchParams(location.search).has('draft') ? JSON.parse(localStorage.getItem('tar-draft') ?? 'null') : null;
+const RACES = [...TRACKS.filter(t => t.kind == 'race'), ...draft ? [draft] : []], PRACTICE = TRACKS.find(t => t.kind == 'practice');
+let picked = draft ?? RACES.find(t => t.id == localStorage.getItem('tar-track')) ?? RACES[0]; // the race chosen on the menu
 function course(id) {
   if (world) S.remove(world.root);
-  const b = built[id] ??= (r => ({race: r, world: buildWorld(r.gates, r.balls)}))(new Race(track(id), P));
+  const b = built[id] ??= (r => ({race: r, world: buildWorld(r.gates, r.balls)}))(new Race(id == draft?.id ? draft : track(id), P));
   race = b.race; world = b.world; S.add(world.root);
 }
 course(picked.id);
