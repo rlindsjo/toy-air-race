@@ -1,6 +1,7 @@
 // The rules for each item: was it flown right, what was hit, and where a trick can start.
 // `g` is a gate placed by course.js, with its definition in g.item. `p` is the plane's position.
 import {HALF, PYLON_H, HIT} from '../data/items.js';
+import {NORMAL} from '../data/easy.js';
 
 /** The plane seen from a gate: f metres past it, r metres to the right of its centre. */
 export const local = (g, p) => { const dx = p.x - g.x, dz = p.z - g.z; return {f: dx * g.fx + dz * g.fz, r: dx * g.rx + dz * g.rz}; };
@@ -40,14 +41,14 @@ export function why(g, p, verdict) {
 }
 
 /** How far past a gate the plane is when it is judged. A trick item waits until a trick can no longer start. */
-export const judgedAt = g => g.trick ? g.item.window[1] : 0;
+export const judgedAt = (g, slack = NORMAL) => g.trick ? g.item.window[1] + slack.trick.late[g.trick] : 0;
 
 /** Where the plane is relative to a trick item: '' not near, 'early', 'now', or 'off' (near, but in the wrong place for it). */
-export function zone(g, p) {
+export function zone(g, p, slack = NORMAL) {
   if (!g?.trick) return '';
-  const q = local(g, p), [from, to] = g.item.window;
-  if (q.f < from - 34 || q.f > to) return '';
-  const ok = g.trick == 'loop' ? Math.abs(q.r) < HALF && p.y < g.y - 4 : Math.hypot(q.r, p.y - g.y) < 11;
+  const q = local(g, p), [from, end] = g.item.window, t = slack.trick, to = end + t.late[g.trick];
+  if (q.f < from - t.ahead || q.f > to) return '';
+  const ok = g.trick == 'loop' ? Math.abs(q.r) < HALF + t.loopSide && p.y < g.y - t.loopUnder : Math.hypot(q.r, p.y - g.y) < t.rollReach;
   return !ok ? 'off' : q.f < from ? 'early' : 'now';
 }
 

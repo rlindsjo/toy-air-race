@@ -7,6 +7,7 @@ import {pilot} from './pilot.js';
 import * as rules from './rules.js';
 import {TUNE, BOOST} from '../data/physics.js';
 import {SCORING} from '../data/scoring.js';
+import {NORMAL, EASY} from '../data/easy.js';
 
 export const RUN_IN = 3; // seconds of countdown, flown as a running start
 const COST = SCORING.penalty, FILL = BOOST.fill;
@@ -14,6 +15,7 @@ const COST = SCORING.penalty, FILL = BOOST.fill;
 export class Race {
   /** phase: 'demo' (flying behind the menu), 'count', 'race' or 'end'. */
   constructor(track, flight) {
+    this.easy = false; // set before start()
     this.track = track; this.practice = track.kind == 'practice'; this.flight = flight;
     this.gates = layout(track.gates);
     for (const g of this.gates) g.pylons = (g.item.pylons ?? []).map(r => ({x: g.x + g.rx * r, z: g.z + g.rz * r, hit: false}));
@@ -37,7 +39,8 @@ export class Race {
 
   // ---- tricks. One per gate: after a trick the trick button stays locked until you clear another gate.
   // At a trick sign you can press early, and the trick starts by itself at the right spot.
-  zone(g = this.gates[this.next]) { return this.flight.trick ? '' : rules.zone(g, this.flight); }
+  get slack() { return this.easy ? EASY : NORMAL; }
+  zone(g = this.gates[this.next]) { return this.flight.trick ? '' : rules.zone(g, this.flight, this.slack); }
   can(kind) {
     const g = this.gates[this.next]; if (this.phase != 'race' || this.flight.trick || !g) return false;
     return g.trick ? g.trick == kind && /early|now/.test(this.zone()) && !this.queued : this.lock != this.next && !this.practice;
@@ -52,7 +55,7 @@ export class Race {
     else { this.lock = this.next; this.flight.start(kind, dir || 1); this.emit('trick'); }
   }
   fire() { // starts a queued trick once the plane reaches the obstacle
-    if (!this.queued) return; const g = this.gates[this.next], z = this.zone(g); if (z == 'early') return;
+    if (!this.queued) return; const g = this.gates[this.next], z = this.zone(g); if (z == 'early' || (z == 'off' && this.slack.wait)) return;
     const q = this.queued; this.queued = null; if (z != 'now') return;
     const over = rules.local(g, this.flight).r > 0 ? -1 : 1; this.flight.start(q.kind, q.dir || over, g); this.emit('trick');
   }
@@ -67,7 +70,7 @@ export class Race {
 
   // ---- gates
   pass() {
-    const g = this.gates[this.next], P = this.flight; if (P.trick?.around) return; if (rules.local(g, P).f < rules.judgedAt(g)) return;
+    const g = this.gates[this.next], P = this.flight; if (P.trick?.around) return; if (rules.local(g, P).f < rules.judgedAt(g, this.slack)) return;
     const v = rules.judge(g, P), knocked = g.knock || g.pylons.some(p => p.hit);
     if (this.practice && v != 'ok') return this.retry(v == 'hit' ? 'Aim for the middle' : rules.why(g, P, v));
     if (v == 'ok') { if (!knocked) this.clean++; this.meter = Math.min(1, this.meter + g.item.boost); this.emit('cleared', {gate: g}); }
