@@ -33,6 +33,7 @@ export class Race {
   }
   demo() { this.phase = 'demo'; this.place(); }
   start() {
+    this.balls.reach = this.slack.ballReach;
     this.place(); this.phase = 'count'; this.count = RUN_IN;
     this.flight.reset(0, 9, this.flight.z - RUN_IN * TUNE.cruise, 0); this.emit('moved'); this.emit('count', {n: RUN_IN});
   }
@@ -111,18 +112,26 @@ export class Race {
       penalty: this.pen, clean: this.clean, gates: this.gates.length, tricks: this.tricks, medal: !m ? '' : total >= m.gold ? 'gold' : total >= m.silver ? 'silver' : total >= m.bronze ? 'bronze' : ''};
   }
 
+  /** Easy mode leans the steering towards the ball line. The more you steer, the less it does. */
+  assist(input) {
+    const k = this.slack.steer; if (!k) return input;
+    const line = pilot(this), lean = (mine, theirs) => mine + (theirs - mine) * k * (1 - Math.abs(mine));
+    return {...input, x: lean(input.x, line.x), y: lean(input.y, line.y)};
+  }
+
   /** One time step. `input` is {x, y, boost, trick, manual}, used while racing; the rest of the time the plane flies itself.
       Returns the time that passed for the plane, which is shorter in practice. */
   step(dt, input) {
     const P = this.flight;
     // practice is flown a little slower, and time stretches at a sign until you press the button
-    this.slow += ((!this.practice || this.phase != 'race' ? 1 : !this.queued && input?.manual && /early|now/.test(this.zone()) ? .3 : .8) - this.slow) * Math.min(1, dt * 8); dt *= this.slow;
+    const pace = !this.practice || this.phase != 'race' ? 1 : !this.queued && input?.manual && /early|now/.test(this.zone()) ? .3 : .8;
+    this.slow += (pace * (this.phase == 'race' ? this.slack.speed : 1) - this.slow) * Math.min(1, dt * 8); dt *= this.slow;
     if (this.phase == 'count') {
       const before = Math.ceil(this.count); this.count -= dt;
       if (this.count <= 0) { this.phase = 'race'; this.emit('go'); } else if (Math.ceil(this.count) != before) this.emit('count', {n: Math.ceil(this.count)});
       P.step(dt, 0, 0, false); this.balls.step(P, this.next); this.boosting = false; return dt;
     }
-    const racing = this.phase == 'race', c = racing ? input : this.phase == 'end' ? {x: .25, y: P.y < 16 ? .4 : 0} : pilot(this);
+    const racing = this.phase == 'race', c = racing ? this.assist(input) : this.phase == 'end' ? {x: .25, y: P.y < 16 ? .4 : 0} : pilot(this);
     this.boosting = racing && c.boost && this.meter > 0; if (this.boosting) this.meter = Math.max(0, this.meter - BOOST.burn * dt);
     if (c.trick) { if (racing) this.trick(c.trick); else P.start(c.trick, c.trick == 'roll' ? -1 : 1, this.gates[this.next]); }
     if (racing) this.fire();

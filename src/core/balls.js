@@ -8,6 +8,7 @@ export class Balls {
   constructor(gates) {
     const src = racingLine(gates), path = [{x: 0, y: 8, z: 10}, ...src], N = src.length;
     this.gates = gates; this.dots = []; this.at = this.streak = 0;
+    this.reach = SCORING.ballReach; // how close the plane must come to a golden one
     let acc = 0, last = curvePoint(path, 0);
     for (let k = 1; k <= N * 24; k++) {
       const p = curvePoint(path, k / (N * 24));
@@ -50,7 +51,7 @@ export class Balls {
       const list = D.flatMap((d, i) => d.trick && d.i == k.around.i ? [i] : []), done = k.t >= k.T ? 1 : k.kind == 'loop' ? k.a / (2 * Math.PI) : k.b ?? 0;
       for (const i of list.slice(0, Math.round(done * list.length))) if (!D[i].got) take(i);
     }
-    D.forEach((d, i) => { if (!d.trick && !d.got && d.i <= next + 1 && Math.abs(d.x - P.x) < SCORING.ballReach && Math.abs(d.y - P.y) < SCORING.ballReach && Math.abs(d.z - P.z) < SCORING.ballReach) take(i); });
+    D.forEach((d, i) => { if (!d.trick && !d.got && d.i <= next + 1 && Math.abs(d.x - P.x) < this.reach && Math.abs(d.y - P.y) < this.reach && Math.abs(d.z - P.z) < this.reach) take(i); });
     for (; this.at < D.length; this.at++) { // flown past one without getting it?
       const d = D[this.at]; if (d.got || d.missed) continue;
       const dx = P.x - d.x, dz = P.z - d.z, passed = !d.trick && dx * d.tx + dz * d.tz > 3.5 && Math.hypot(dx, dz) < 30;

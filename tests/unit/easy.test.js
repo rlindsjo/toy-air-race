@@ -18,6 +18,20 @@ export function pressAt(t, kind, ahead, easy) {
   return race.events.map(e => e.type);
 }
 
+// gates flown cleanly with nobody steering
+const handsOff = (t, easy) => { const race = new Race(t, new Flight()); race.easy = easy; race.start(); for (let n = 0; race.phase != 'end' && n < 90 * 200; n++) race.step(1 / 90, {x: 0, y: 0, manual: true}); return race.clean; };
+
+test('easy mode helps you along the line, without flying it all for you', () => {
+  for (const t of TRACKS.filter(t => t.kind == 'race')) assert.ok(handsOff(t, true) > handsOff(t, false), t.name);
+  assert.ok(handsOff(track('quick'), true) < track('quick').gates.length - 2);
+});
+test('easy mode is a bit slower, and leaves your own steering alone when you push hard', () => {
+  const race = new Race(track('race'), new Flight()); race.easy = true; race.start();
+  while (race.phase == 'count') race.step(1 / 90);
+  for (let i = 0; i < 90; i++) race.step(1 / 90, {x: 0, y: 0});
+  assert.ok(Math.abs(race.slow - .85) < .01);
+  assert.deepEqual(race.assist({x: 1, y: -1}), {x: 1, y: -1});
+});
 test('easy mode takes a trick pressed much earlier', () => {
   for (const kind of ['loop', 'roll']) {
     const ahead = kind == 'loop' ? 60 : 72;
