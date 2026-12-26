@@ -38,9 +38,10 @@ The autopilot flies it and reports the time, points, balls and any gate it could
 - `src/core/flight.js`: how the plane moves
 - `src/core/race.js`: the game: countdown, tricks, gates, hits, penalties and score. It reports events.
 - `src/core/pilot.js`: the autopilot
+- `src/view/controls.js`: keyboard, thumb stick and buttons
 - `src/view/camera.js`: the camera that follows the plane
 - `src/view/plane.js`: the model and its cartoon bending
-- `src/game.js`: drawing, camera, sound, controls and menus
+- `src/game.js`: puts drawing, sound, controls and menus together
 - `src/view/world.js`: sea, islands, clouds, items, smoke and confetti
 - `src/view/looks.js`: the colours and extras of each item
 - `src/view/sound.js`: synthesised sound effects

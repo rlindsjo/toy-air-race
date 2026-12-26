@@ -1,0 +1,48 @@
+// Keyboard, thumb stick and buttons. Turns them into steering and trick requests; the game decides what happens.
+const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/** game: {racing(), flying(), sign(), trick(kind, dir), note(text), restart(), togglePause(), pause(), inverted()} */
+export function controls(game) {
+  const keys = new Set(), stick = {id: null, x: 0, y: 0, ox: 0, oy: 0}; let boostHeld = false;
+  const held = (...a) => a.some(c => keys.has(c));
+  function release() { keys.clear(); boostHeld = false; stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; $('base').classList.remove('on'); }
+
+  // The one trick key. At a sign it does that sign's trick. Elsewhere the held arrow picks: up loops, left or right rolls.
+  function trickKey() {
+    if (game.sign()) return game.trick(game.sign());
+    const dir = held('ArrowRight', 'KeyD') - held('ArrowLeft', 'KeyA');
+    if (held('ArrowUp', 'KeyW')) game.trick('loop'); else if (dir) game.trick('roll', dir); else if (game.flying()) game.note('Hold an arrow too');
+  }
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; const racing = game.racing();
+    if (racing && /^(Arrow|Space)/.test(e.code)) e.preventDefault();
+    if (e.repeat) return; if (racing) keys.add(e.code);
+    if (e.code == 'KeyF') trickKey();
+    else if (e.code == 'KeyR') game.restart(); else if (e.code == 'Escape' || e.code == 'KeyP') game.togglePause();
+  });
+  addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { release(); game.pause(); }); document.addEventListener('visibilitychange', () => document.hidden && game.pause());
+
+  const pad = $('pad'), R = 56;
+  pad.addEventListener('pointerdown', e => { if (stick.id !== null) return; pad.setPointerCapture(e.pointerId); const b = pad.getBoundingClientRect(); stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; const q = $('base'); q.classList.add('on'); q.style.left = e.clientX - b.left + 'px'; q.style.top = e.clientY - b.top + 'px'; });
+  pad.addEventListener('pointermove', e => { if (e.pointerId != stick.id) return; let x = e.clientX - stick.ox, y = e.clientY - stick.oy; const d = Math.hypot(x, y), m = d > R ? R / d : 1; x *= m; y *= m; $('knob').style.transform = `translate(${x}px,${y}px)`; const curve = v => Math.sign(v) * Math.abs(v) ** 1.3; stick.x = curve(x / R); stick.y = -curve(y / R); });
+  const lift = e => { if (e.pointerId != stick.id) return; stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; const q = $('base'); q.classList.remove('on'); q.style.left = q.style.top = ''; }; pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
+
+  const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on(); }); if (off) for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, off); };
+  hold('b-boost', () => boostHeld = true, () => boostHeld = false);
+  // The one trick button. At a sign it does that sign's trick. Elsewhere it rolls (the way the stick leans), or loops with the stick up.
+  hold('b-trick', () => {
+    if (game.sign()) return game.trick(game.sign());
+    if (stick.y > .5 && stick.y > Math.abs(stick.x)) game.trick('loop'); else game.trick('roll', stick.x < -.3 ? -1 : stick.x > .3 ? 1 : 0);
+  });
+  document.addEventListener('contextmenu', e => { if (e.target.closest('#touch')) e.preventDefault(); });
+
+  return {
+    release,
+    set boost(v) { boostHeld = v; },
+    /** What the player is asking for right now. */
+    input() {
+      const k = (...a) => held(...a) ? 1 : 0, x = k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA') + stick.x, y = k('ArrowUp', 'KeyW') - k('ArrowDown', 'KeyS') + stick.y;
+      return {x: clamp(x, -1, 1), y: clamp(game.inverted() ? -y : y, -1, 1), boost: boostHeld || held('Space', 'ShiftLeft', 'ShiftRight')};
+    },
+  };
+}

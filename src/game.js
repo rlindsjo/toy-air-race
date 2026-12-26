@@ -1,4 +1,4 @@
-// The screen: drawing, sound, controls and menus. The game itself is in core/.
+// The screen: puts the drawing, sound, controls and menus together. The game itself is in core/.
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -14,6 +14,7 @@ import {RED, CREAM, YELLOW, GREEN, BLUE} from './view/looks.js';
 import {Flight} from './core/flight.js';
 import {PlaneView} from './view/plane.js';
 import {chaseCamera} from './view/camera.js';
+import {controls} from './view/controls.js';
 import {TUNE} from './data/physics.js';
 import {startSound, engine, sfx, setMuted, muted} from './view/sound.js';
 const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -66,19 +67,19 @@ async function choose(step) {
 }
 $('plane-prev').addEventListener('click', () => choose(-1)); $('plane-next').addEventListener('click', () => choose(1));
 
-// ---- input state
+// ---- what the player has chosen
 const chase = chaseCamera(cam, P, still), snap = () => { plane.sync(P); chase.snap(); };
-fit(); const keys = new Set(), stick = {id: null, x: 0, y: 0, ox: 0, oy: 0}; let boostHeld = false;
+fit();
 const bestKey = t => t == RACES[0] ? 'best-score' : `best-score-${t.id}`; // each race track keeps its own best
 let invert = store.get('invert', false), best = store.get(bestKey(picked), null), combo = 0, trained = store.get('trained', false);
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 function say(text, kind = '') { const d = $('say'); d.textContent = text; d.className = ''; void d.offsetWidth; d.className = 'on ' + kind; }
 function screen(id) { for (const s of ['menu', 'pause', 'end']) $(s).hidden = s != id; frameMenu(); $('hud').hidden = $('touch').hidden = mode() == 'menu' || mode() == 'end'; }
-function release() { keys.clear(); boostHeld = false; stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; $('base').classList.remove('on'); }
-function start(id = race.track.id) { paused = false; course(id); startSound(); release(); race.start(); react(); screen(''); }
+
+function start(id = race.track.id) { paused = false; course(id); startSound(); pad.release(); race.start(); react(); screen(''); }
 function menu() { paused = false; bestLine(); course(picked.id); race.demo(); react(); screen('menu'); engine(0, false); }
 function pause(on) {
-  if (on && (mode() == 'race' || mode() == 'count')) { paused = true; release(); engine(0, false); screen('pause'); $('go-on').focus(); }
+  if (on && (mode() == 'race' || mode() == 'count')) { paused = true; pad.release(); engine(0, false); screen('pause'); $('go-on').focus(); }
   else if (!on && paused) { paused = false; screen(''); document.activeElement?.blur(); }
 }
 const num = n => n.toLocaleString('en-US');
@@ -121,16 +122,11 @@ function react() {
 }
 const trick = (kind, dir) => { race.trick(kind, dir); react(); };
 
-function input() {
-  const k = (...a) => a.some(c => keys.has(c)) ? 1 : 0; let x = k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA') + stick.x, y = k('ArrowUp', 'KeyW') - k('ArrowDown', 'KeyS') + stick.y;
-  return {x: clamp(x, -1, 1), y: clamp(invert ? -y : y, -1, 1), boost: boostHeld || !!k('Space', 'ShiftLeft', 'ShiftRight')};
-}
-
 // ---- one fixed step of the game
 const DT = 1 / 90; let puffT = 0;
 function step(dt, ai) { // ai: for tests, lets the autopilot race. true, 'boost' or 'straight'
   if (paused) return; clock0 += dt;
-  const c = race.phase != 'race' ? undefined : !ai ? {...input(), manual: true} : {...pilot(race, ai != 'straight'), boost: ai == 'boost'};
+  const c = race.phase != 'race' ? undefined : !ai ? {...pad.input(), manual: true} : {...pilot(race, ai != 'straight'), boost: ai == 'boost'};
   dt = race.step(dt, c); combo = Math.max(0, combo - dt);
   plane.update(P, dt, race.boosting);
   if (race.phase != 'end') world.line.update(dt, race.next, clock0);
@@ -161,30 +157,10 @@ function hud() {
 }
 
 // ---- controls
-// The one trick key. At a sign it does that sign's trick. Elsewhere the held arrow picks: up loops, left or right rolls.
-function trickKey() {
-  const g = race.gates[race.next], held = (...a) => a.some(c => keys.has(c));
-  if (g?.trick) return trick(g.trick);
-  const dir = held('ArrowRight', 'KeyD') - held('ArrowLeft', 'KeyA');
-  if (held('ArrowUp', 'KeyW')) trick('loop'); else if (dir) trick('roll', dir); else if (mode() == 'race') say('Hold an arrow too', 'note');
-}
-addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; const racing = mode() == 'race' || mode() == 'count';
-  if (racing && /^(Arrow|Space)/.test(e.code)) e.preventDefault();
-  if (e.repeat) return; if (racing) keys.add(e.code);
-  if (e.code == 'KeyF') trickKey();
-  else if (e.code == 'KeyR' && mode() != 'menu') start(); else if (e.code == 'Escape' || e.code == 'KeyP') pause(!paused);
+const pad = controls({
+  racing: () => mode() == 'race' || mode() == 'count', flying: () => mode() == 'race', sign: () => race.gates[race.next]?.trick,
+  trick, note: text => say(text, 'note'), restart: () => { if (mode() != 'menu') start(); }, togglePause: () => pause(!paused), pause: () => pause(true), inverted: () => invert,
 });
-addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { release(); pause(true); }); document.addEventListener('visibilitychange', () => document.hidden && pause(true));
-const pad = $('pad'), R = 56;
-pad.addEventListener('pointerdown', e => { if (stick.id !== null) return; pad.setPointerCapture(e.pointerId); const b = pad.getBoundingClientRect(); stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; const q = $('base'); q.classList.add('on'); q.style.left = e.clientX - b.left + 'px'; q.style.top = e.clientY - b.top + 'px'; });
-pad.addEventListener('pointermove', e => { if (e.pointerId != stick.id) return; let x = e.clientX - stick.ox, y = e.clientY - stick.oy; const d = Math.hypot(x, y), m = d > R ? R / d : 1; x *= m; y *= m; $('knob').style.transform = `translate(${x}px,${y}px)`; const curve = v => Math.sign(v) * Math.abs(v) ** 1.3; stick.x = curve(x / R); stick.y = -curve(y / R); });
-const lift = e => { if (e.pointerId != stick.id) return; stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; const q = $('base'); q.classList.remove('on'); q.style.left = q.style.top = ''; }; pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
-const hold2 = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on(); }); if (off) for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, off); };
-hold2('b-boost', () => boostHeld = true, () => boostHeld = false); // The one trick button. At a sign it does that sign's trick. Elsewhere it rolls (the way the stick leans), or loops with the stick up.
-hold2('b-trick', () => { const g = race.gates[race.next]; if (g?.trick) return trick(g.trick);
-  if (stick.y > .5 && stick.y > Math.abs(stick.x)) trick('loop'); else trick('roll', stick.x < -.3 ? -1 : stick.x > .3 ? 1 : 0); });
-document.addEventListener('contextmenu', e => { if (e.target.closest('#touch')) e.preventDefault(); });
 for (const [id, t] of [['play', () => picked.id], ['learn', () => PRACTICE.id], ['again', () => picked.id], ['restart', () => race.track.id]]) $(id).addEventListener('click', e => { e.currentTarget.blur(); start(t()); });
 $('b-pause').addEventListener('click', () => pause(true)); $('go-on').addEventListener('click', () => pause(false)); $('to-menu').addEventListener('click', menu); $('e-menu').addEventListener('click', menu);
 $('invert').checked = invert; $('invert').addEventListener('change', e => { invert = e.target.checked; store.set('invert', invert); });
@@ -201,5 +177,5 @@ $('track-prev').addEventListener('click', () => pickTrack(-1)); $('track-next').
 bestLine(); react(); snap(); $('load').hidden = true; $('play').disabled = $('learn').disabled = false; if (!trained) { $('learn').classList.add('go'); $('play').classList.remove('go'); } screen('menu');
 // for the tests
 window.__g = {step, draw, start: practice => start(practice ? PRACTICE.id : picked.id), P, plane, get gates() { return race.gates; }, zone: () => race.zone(), can: k => race.can(k), cam, trick, r, S, T, look: chase.look, eye: chase.eye,
-  get s() { const {next, time, pen, meter, clean, tricks, collected: balls, bonus} = race; return {mode: mode(), time, pen, next, meter, clean, tricks, balls, bonus, streak: race.balls.streak, best}; }, set boost(v) { boostHeld = v; }};
+  get s() { const {next, time, pen, meter, clean, tricks, collected: balls, bonus} = race; return {mode: mode(), time, pen, next, meter, clean, tricks, balls, bonus, streak: race.balls.streak, best}; }, set boost(v) { pad.boost = v; }};
 if (!window.__test) { let prev = performance.now(), acc = 0; r.setAnimationLoop(t => { acc += Math.min(.1, (t - prev) / 1000); prev = t; while (acc >= DT) { step(DT); acc -= DT; } engine(P.speed, mode() == 'race' || mode() == 'count'); draw(); }); }
