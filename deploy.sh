@@ -12,12 +12,7 @@ cd "$(dirname "$0")"
 # (The rsync that comes with macOS ignores --chmod, so the permissions are set on this copy.)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-mkdir -p "$stage/planes/models" "$stage/icons"
-cp index.html manifest.json "$stage/"
-cp icons/*.png "$stage/icons/"
-cp -R vendor "$stage/"
-find src -name '*.js' | while read -r f; do mkdir -p "$stage/$(dirname "$f")"; cp "$f" "$stage/$f"; done
-cp planes/models/*.glb "$stage/planes/models/"
+tools/stage.sh "$stage"
 chmod -R u=rwX,go=rX "$stage"
 
 rsync -rptvz "$@" "$stage/" "${dest%/}/"
