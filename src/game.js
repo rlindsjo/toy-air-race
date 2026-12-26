@@ -13,6 +13,7 @@ import {buildWorld, Bits} from './view/world.js';
 import {RED, CREAM, YELLOW, GREEN, BLUE} from './view/looks.js';
 import {Flight} from './core/flight.js';
 import {PlaneView} from './view/plane.js';
+import {chaseCamera} from './view/camera.js';
 import {TUNE} from './data/physics.js';
 import {startSound, engine, sfx, setMuted, muted} from './view/sound.js';
 const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -21,7 +22,7 @@ const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---- state
 // the game's state is in `race`; these are only about the screen
-let paused = false, look = new T.Vector3(), eye = new T.Vector3(), roll = 0, clock0 = 0;
+let paused = false, clock0 = 0;
 const mode = () => paused ? 'pause' : race.phase == 'demo' ? 'menu' : race.phase;
 // ---- scene
 const r = new T.WebGLRenderer({antialias: true}); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.toneMapping = T.NeutralToneMapping; $('stage').prepend(r.domElement);
@@ -66,6 +67,7 @@ async function choose(step) {
 $('plane-prev').addEventListener('click', () => choose(-1)); $('plane-next').addEventListener('click', () => choose(1));
 
 // ---- input state
+const chase = chaseCamera(cam, P, still), snap = () => { plane.sync(P); chase.snap(); };
 fit(); const keys = new Set(), stick = {id: null, x: 0, y: 0, ox: 0, oy: 0}; let boostHeld = false;
 const bestKey = t => t == RACES[0] ? 'best-score' : `best-score-${t.id}`; // each race track keeps its own best
 let invert = store.get('invert', false), best = store.get(bestKey(picked), null), combo = 0, trained = store.get('trained', false);
@@ -134,24 +136,11 @@ function step(dt, ai) { // ai: for tests, lets the autopilot race. true, 'boost'
   if (race.phase != 'end') world.line.update(dt, race.next, clock0);
   react();
   if (race.phase != 'count' && (puffT += dt) > .025 && (P.trick || race.boosting)) { puffT = 0; const h = P.h; smoke.add(P.x - Math.sin(h) * 2 * Math.cos(P.pitch + P.extraPitch), P.y - Math.sin(P.pitch + P.extraPitch) * 2, P.z - Math.cos(h) * 2 * Math.cos(P.pitch + P.extraPitch), 0, .5, 0, P.trick?.kind == 'loop' ? 1.4 : .3, .7); }
-  world.update(dt, clock0); smoke.step(dt); confetti.step(dt); follow(dt);
-}
-// ---- camera stays behind the flight path, and steps back to show loops whole
-const E = new T.Vector3(), L = new T.Vector3(); let hold = null;
-function goal() {
-  const loop = P.trick?.kind == 'loop', rd = !loop && P.trick?.around, p = cam.aspect < 1 ? 1.12 : 1; if (loop && !hold) hold = {x: P.x, y: P.y, z: P.z}; if (!loop) hold = null;
-  const q = hold ? {x: hold.x, y: hold.y + 8, z: hold.z} : rd ? {x: rd.x + rd.fx * P.trick.f, y: rd.y + 1, z: rd.z + rd.fz * P.trick.f} : P, back = (hold ? 31 : rd ? 16 : 10.5 + (P.speed - TUNE.cruise) * .12) * p, up = hold ? 1 : rd ? 5 : 3.6;
-  E.set(q.x - Math.sin(P.h) * back, Math.max(2.2, q.y + up - P.pitch * 3), q.z - Math.cos(P.h) * back); L.set(q.x + Math.sin(P.h) * 9, q.y + 1.1 + P.pitch * 5, q.z + Math.cos(P.h) * 9);
-}
-function snap() { plane.sync(P); hold = null; goal(); eye.copy(E); look.copy(L); }
-function follow(dt) {
-  goal(); const a = 1 - Math.exp(-dt * (hold ? 4 : 8)); eye.addScaledVector(L.clone().sub(look), 0).lerp(E, a); look.lerp(L, 1 - Math.exp(-dt * (hold ? 5 : 11)));
-  roll += ((still || P.trick ? 0 : P.sx * .13) - roll) * Math.min(1, dt * 5);
+  world.update(dt, clock0); smoke.step(dt); confetti.step(dt); chase.follow(dt);
 }
 const v3 = new T.Vector3();
 function draw() {
-  cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(look); cam.rotateZ(-roll);
-  const f = (cam.aspect < 1 ? 74 : 58) + (P.speed - TUNE.cruise) * .5; if (Math.abs(f - cam.fov) > .05) { cam.fov = f; cam.updateProjectionMatrix(); }
+  chase.aim();
   const floor = ground(race.islands, P.x, P.z), gates = race.gates, next = race.next;
   shadow.position.set(P.x, floor + .12, P.z); shadow.rotation.y = P.h; const s = 1 + P.y * .025; shadow.scale.set(1.9 * s, 1, 1.7 * s); shadow.material.opacity = clamp(.4 - P.y * .008, .08, .4);
   const g = gates[Math.min(next, gates.length - 1)]; world.marker.visible = mode() != 'end' && !g.trick; world.hideSign(P.trick?.around);
@@ -211,6 +200,6 @@ $('track-prev').addEventListener('click', () => pickTrack(-1)); $('track-next').
 
 bestLine(); react(); snap(); $('load').hidden = true; $('play').disabled = $('learn').disabled = false; if (!trained) { $('learn').classList.add('go'); $('play').classList.remove('go'); } screen('menu');
 // for the tests
-window.__g = {step, draw, start: practice => start(practice ? PRACTICE.id : picked.id), P, plane, get gates() { return race.gates; }, zone: () => race.zone(), can: k => race.can(k), cam, trick, r, S, T, look, eye,
+window.__g = {step, draw, start: practice => start(practice ? PRACTICE.id : picked.id), P, plane, get gates() { return race.gates; }, zone: () => race.zone(), can: k => race.can(k), cam, trick, r, S, T, look: chase.look, eye: chase.eye,
   get s() { const {next, time, pen, meter, clean, tricks, collected: balls, bonus} = race; return {mode: mode(), time, pen, next, meter, clean, tricks, balls, bonus, streak: race.balls.streak, best}; }, set boost(v) { boostHeld = v; }};
 if (!window.__test) { let prev = performance.now(), acc = 0; r.setAnimationLoop(t => { acc += Math.min(.1, (t - prev) / 1000); prev = t; while (acc >= DT) { step(DT); acc -= DT; } engine(P.speed, mode() == 'race' || mode() == 'count'); draw(); }); }
