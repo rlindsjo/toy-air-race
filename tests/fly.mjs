@@ -68,6 +68,9 @@ try {
   s = await page.evaluate(() => { const g = __g, q = g.P.obj.rotation; g.start(false); for (let i = 0; i < 90 * 14; i++) g.step(1 / 90, true); const before = q.y; g.start(false); g.step(1 / 90); return {before: +before.toFixed(2), x: q.x, y: q.y, z: q.z}; });
   check('the plane faces the first gate during the countdown', Math.abs(s.before) > .2 && !s.x && !s.y && !s.z, JSON.stringify(s));
 
+  s = await page.evaluate(() => { const g = __g; g.start(false); const from = g.P.z; g.step(1 / 90); const moving = g.P.z > from; while (g.s.mode == 'count') g.step(1 / 90); return {from, moving, at: +g.P.z.toFixed(1), x: g.P.x, time: g.s.time}; });
+  check('the countdown is a 3 s running start', s.from == -120 && s.moving && Math.abs(s.at + 30) < 1 && s.x == 0 && s.time < .1, JSON.stringify(s));
+
   const k = page.keyboard;
   const press = async (...held) => { for (const c of held) await k.down(c); await k.press('f'); const r = await page.evaluate(() => { __g.step(1 / 90); return __g.P.trick ? `${__g.P.trick.kind} ${__g.P.trick.dir}` : 'none'; }); for (const c of held) await k.up(c); return r; };
   const got = {};

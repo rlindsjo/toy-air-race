@@ -82,7 +82,7 @@ export function buildWorld(gates) {
   const water = new T.Mesh(new T.CircleGeometry(1500, 48).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({color: sea, roughness: .55})); water.position.set(mid[0], 0, mid[1]); scene.add(water);
   // little wave crests give the sea a sense of speed
   const M4 = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), Sc = new T.Vector3();
-  const near = (x, z) => { let d = Math.hypot(x, z); gates.forEach((g, i) => { const p = gates[i - 1] || {x: 0, z: 0}; for (let k = 0; k <= 4; k++) d = Math.min(d, Math.hypot(x - p.x - (g.x - p.x) * k / 4, z - p.z - (g.z - p.z) * k / 4)); }); return d; };
+  const near = (x, z) => { let d = Math.min(...[0, 30, 60, 90, 120].map(back => Math.hypot(x, z + back))); gates.forEach((g, i) => { const p = gates[i - 1] || {x: 0, z: 0}; for (let k = 0; k <= 4; k++) d = Math.min(d, Math.hypot(x - p.x - (g.x - p.x) * k / 4, z - p.z - (g.z - p.z) * k / 4)); }); return d; };
   const span = Math.max(...gates.map(g => Math.hypot(g.x - mid[0], g.z - mid[1]))) + 170;
   const waves = new T.InstancedMesh(new T.CapsuleGeometry(.16, 2.6, 3, 6).rotateZ(Math.PI / 2), new T.MeshBasicMaterial({color: 0xd8f3ff}), 900);
   for (let i = 0; i < 900; i++) { const a = rnd(0, 6.28), r = span * Math.sqrt(rnd()); waves.setMatrixAt(i, M4.compose(V.set(mid[0] + r * Math.cos(a), .03, mid[1] + r * Math.sin(a)), Q.identity(), Sc.set(rnd(.6, 1.8), .4, 1))); }

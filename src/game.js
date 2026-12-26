@@ -59,7 +59,9 @@ function say(text, kind = '') { const d = $('say'); d.textContent = text; d.clas
 function screen(id) { for (const s of ['menu', 'pause', 'end']) $(s).hidden = s != id; frameMenu(); $('hud').hidden = $('touch').hidden = mode == 'menu' || mode == 'end'; }
 function place() { P.reset(0, 9, -30, 0); next = 0; time = pen = tricks = clean = balls = bonus = combo = 0; meter = .3; lock = -1; queued = null; slow = 1; world.line.reset(); gates.forEach(g => { g.done = g.knock = 0; g.pylons.forEach(p => { p.hit = false; p.wob = 0; }); }); snap(); hud(); }
 function release() { keys.clear(); boostHeld = false; stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; $('base').classList.remove('on'); }
-function start(p = practice) { practice = p; course(p ? 'practice' : 'race'); startSound(); release(); place(); mode = 'count'; count = 3; $('big').textContent = 3; sfx.beep(0); screen(''); }
+// A running start: the countdown is flown, and ends where the race begins.
+function start(p = practice) { practice = p; course(p ? 'practice' : 'race'); startSound(); release(); place(); mode = 'count'; count = RUN_IN;
+  P.reset(0, 9, P.z - RUN_IN * TUNE.cruise, 0); snap(); $('big').textContent = RUN_IN; sfx.beep(0); screen(''); }
 function menu() { bestLine(); practice = false; course('race'); place(); mode = 'menu'; screen('menu'); engine(0, false); }
 function pause(on) { if (on && (mode == 'race' || mode == 'count')) { resume = mode; mode = 'pause'; release(); engine(0, false); screen('pause'); $('go-on').focus(); } else if (!on && mode == 'pause') { mode = resume; screen(''); document.activeElement?.blur(); } }
 const points = () => balls * BALL_POINTS + bonus * STREAK_POINTS, num = n => n.toLocaleString('en-US');
@@ -148,12 +150,12 @@ function input() {
 }
 
 // ---- one fixed step of the game
-const DT = 1 / 90; let puffT = 0;
+const DT = 1 / 90, RUN_IN = 3; let puffT = 0; // RUN_IN: seconds of countdown
 function step(dt, ai) {
   if (mode == 'pause') return; clock0 += dt;
   // practice is flown a little slower, and time stretches at a sign until you press the button
   slow += ((!practice || mode != 'race' ? 1 : !queued && !ai && /early|now/.test(zone()) ? .3 : .8) - slow) * Math.min(1, dt * 8); dt *= slow;
-  if (mode == 'count') { const b = Math.ceil(count); count -= dt; if (count <= 0) { mode = 'race'; $('big').textContent = ''; say('Go!', 'good'); sfx.beep(1); } else if (Math.ceil(count) != b) { $('big').textContent = Math.ceil(count); sfx.beep(0); } P.wobble(dt, false); P.obj.position.set(P.x, P.y + Math.sin(clock0 * 3) * .15, P.z); }
+  if (mode == 'count') { const b = Math.ceil(count); count -= dt; if (count <= 0) { mode = 'race'; $('big').textContent = ''; say('Go!', 'good'); sfx.beep(1); } else if (Math.ceil(count) != b) { $('big').textContent = Math.ceil(count); sfx.beep(0); } P.step(dt, 0, 0, false); world.line.step(dt, P, next, clock0); }
   else {
     const flying = mode == 'race', c = flying && !ai ? input() : flying && ai == 'boost' ? {...pilot(), b: true} : mode == 'end' ? {x: .25, y: P.y < 16 ? .4 : 0, b: false} : pilot(ai != 'straight');
     const boosting = flying && c.b && meter > 0; if (boosting) meter = Math.max(0, meter - BURN * dt);
@@ -240,4 +242,4 @@ function bestLine() { $('m-best').textContent = best === null ? `Gold: ${num(MED
 
 bestLine(); place(); $('load').hidden = true; $('play').disabled = $('learn').disabled = false; if (!trained) { $('learn').classList.add('go'); $('play').classList.remove('go'); } screen('menu');
 window.__g = {step, draw, start, P, get gates() { return gates; }, zone, can, pilot, cam, trick, r, S, T, look, eye, get s() { return {mode, time, pen, next, meter, clean, tricks, balls, bonus, streak: world.line.streak, best}; }, set boost(v) { boostHeld = v; }};
-if (!window.__test) { let prev = performance.now(), acc = 0; r.setAnimationLoop(t => { acc += Math.min(.1, (t - prev) / 1000); prev = t; while (acc >= DT) { step(DT); acc -= DT; } engine(P.speed, mode == 'race'); draw(); }); }
+if (!window.__test) { let prev = performance.now(), acc = 0; r.setAnimationLoop(t => { acc += Math.min(.1, (t - prev) / 1000); prev = t; while (acc >= DT) { step(DT); acc -= DT; } engine(P.speed, mode == 'race' || mode == 'count'); draw(); }); }
