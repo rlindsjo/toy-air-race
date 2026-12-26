@@ -27,7 +27,7 @@ async function open(options) {
   const page = await (await browser.newContext(options)).newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   if (process.env.THREE_DIR) await page.route('**/three@*/**', async r => r.fulfill({body: await readFile(join(process.env.THREE_DIR, r.request().url().split(/three@[^/]+\//)[1])), contentType: 'text/javascript'}));
-  await page.addInitScript(() => { window.__test = 1; }); // stops the draw loop: the test steps the game itself
+  await page.addInitScript(() => { window.__test = 1; localStorage.setItem('tar-track', 'race'); }); // __test stops the draw loop: the test steps the game itself. The checks are made on the Island race.
   await page.goto(url); await page.waitForFunction(() => window.__g, null, {timeout: 60000}); return {page, errors};
 }
 // flies a whole course. ai: true = autopilot, 'boost' = holding boost, 'straight' = ignoring the swirls
@@ -113,7 +113,12 @@ try {
   await extra.click('#track-next'); const picked = await extra.textContent('#track-name'); await extra.click('#play');
   s = await extra.evaluate(() => { const g = __g; for (let n = 0; g.s.mode != 'end' && n < 9000; n++) g.step(1 / 90, true); return {mode: g.s.mode, gates: g.gates.length, best: +localStorage.getItem('tar-best-score-short'), main: localStorage.getItem('tar-best-score')}; });
   check('a track added to the list can be picked and flown', picked == 'Short race' && s.mode == 'end' && s.gates == 3 && s.best > 0 && s.main === null && !oops.length, JSON.stringify(s) + oops.join('; '));
-  check('the picker is hidden with only one race', await page.evaluate(() => document.getElementById('track-pick').hidden));
+  // a new player starts on the first race, and can step through them all
+  const fresh = await (await browser.newContext()).newPage(); await fresh.addInitScript(() => { window.__test = 1; });
+  await fresh.goto(url); await fresh.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
+  const listed = []; for (let i = 0; i < 5; i++) { listed.push(await fresh.textContent('#track-name')); await fresh.click('#track-next'); }
+  check('the menu lists the races, easiest first', listed.join() == 'Lagoon cruise,Harbour hop,Island race,Slalom sprint,Quick hands', listed.join());
+  await fresh.screenshot({path: shots + 'menu-tracks.png'});
 
   s = await page.evaluate(async () => {
     const manifest = await (await fetch(document.querySelector('link[rel=manifest]').href)).json();
@@ -145,7 +150,7 @@ try {
   const spots = await editor.evaluate(async () => { const m = await import('./map.js'), gates = __editor.state.gates, a = gates[1], b = gates[2], box = document.getElementById('map').getBoundingClientRect();
     return Array.from({length: 30}, (_, k) => { const t = k / 29, wob = (k % 2 ? 3 : -3) + 8 * Math.sin(t * Math.PI), [x, y] = m.toScreen({x: a.x + (b.x - a.x) * t + b.rx * wob, z: a.z + (b.z - a.z) * t + b.rz * wob}); return [x + box.left, y + box.top]; }); });
   await editor.mouse.move(...spots[0]); await editor.mouse.down(); for (const p of spots) await editor.mouse.move(...p); await editor.mouse.up();
-  const bumps = () => editor.evaluate(() => { const v = __editor.state.track.gates[2].via ?? []; return {n: v.length, rough: v.slice(1, -1).reduce((s, p, i) => s + Math.abs(v[i][1] - 2 * p[1] + v[i + 2][1]), 0), side: Math.max(...v.map(p => Math.abs(p[1])))}; });
+  const bumps = () => editor.evaluate(() => { const v = __editor.state.track.gates[2].via ?? []; const all = [0, ...v.map(p => p[1]), 0]; return {n: v.length, rough: all.slice(1, -1).reduce((s, r, i) => s + Math.abs(all[i] - 2 * r + all[i + 2]), 0), side: Math.max(...v.map(p => Math.abs(p[1])))}; });
   const drawn = await bumps(); await editor.click('#smooth'); const smoothed = await bumps();
   check('a drawn line becomes points, and smoothing evens them out', drawn.n == 7 && drawn.side > 4 && smoothed.rough < drawn.rough && !broke.length, JSON.stringify({drawn, smoothed}) + broke.join('; '));
   await editor.selectOption('#open', 'race'); await editor.waitForSelector('#splits tr[data-gate="17"]');

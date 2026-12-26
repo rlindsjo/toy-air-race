@@ -1,0 +1,27 @@
+// The quickest reactions: up, down and sideways close after one another. See race.js for the letters.
+export default {
+  id: 'quick', kind: 'race', name: 'Quick hands',
+  medals: {gold: 8100, silver: 7100, bronze: 5800},
+  gates: [
+    {t: 'gate',   d: 100, a: 0},
+    {t: 'over',   d: 65,  a: 15,  y: 9},
+    {t: 'under',  d: 60,  a: -20, y: 10},
+    {t: 'over',   d: 60,  a: 20,  y: 10},
+    {t: 'ring',   d: 60,  a: -28, y: 8},
+    {t: 'ring',   d: 55,  a: -15, y: 14},
+    {t: 'under',  d: 65,  a: -20, y: 10},
+    {t: 'right',  d: 55,  a: -25},
+    {t: 'left',   d: 50,  a: 0},
+    {t: 'roll',   d: 95,  a: -20, y: 12},
+    {t: 'over',   d: 75,  a: -15, y: 10},
+    {t: 'under',  d: 60,  a: -25, y: 10},
+    {t: 'gate',   d: 60,  a: -30},
+    {t: 'ring',   d: 55,  a: 28,  y: 13},
+    {t: 'loop',   d: 95,  a: 0,   y: 15},
+    {t: 'left',   d: 70,  a: 20},
+    {t: 'right',  d: 50,  a: 0},
+    {t: 'under',  d: 60,  a: -20, y: 10},
+    {t: 'over',   d: 60,  a: 22,  y: 9},
+    {t: 'finish', d: 80,  a: 0,   swirl: 5},
+  ],
+};

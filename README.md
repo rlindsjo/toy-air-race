@@ -40,6 +40,8 @@ The editor keeps your work in the browser, but only the downloaded file is safe.
 
 ## Adding and changing things
 
+The races, easiest first: Lagoon cruise, Harbour hop, Island race, Slalom sprint and Quick hands (the order in `src/data/tracks/index.js`).
+
 - **A track:** make one in the track editor (above), or copy `src/data/tracks/race.js`, give it a new `id` and `name`. List it in `src/data/tracks/index.js`. The menu then shows a track picker. Set its medals from `node tools/fly.js <id>`.
 - **An item:** add an entry to `src/data/items.js` using the existing parts and ways of passing, and use its name in a track. Give it colours in `src/view/looks.js` if you like.
 - **A plane:** put its `.glb` in `planes/models/` and list it in `src/data/planes.js`. It needs the rig described in `planes/README.md`.
