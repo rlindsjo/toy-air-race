@@ -32,7 +32,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #a9c6dd}button.go{bac
 #say.note{color:var(--ink);background:var(--cream);padding:2px 18px;border-radius:20px;text-shadow:none;font-size:20px}
 #btns .off{opacity:.38}#btns .hot{background:#d92f88!important;color:#fff!important;box-shadow:0 4px 0 #8f1656!important;animation:beat .4s infinite alternate}@keyframes beat{to{scale:1.22}}
 #nav{position:absolute;width:54px;height:54px}
-#touch{position:absolute;inset:var(--st) var(--sr) var(--sb) var(--sl);pointer-events:none}#pad{position:absolute;left:0;bottom:0;width:56%;height:64%;pointer-events:auto;touch-action:none}
+#touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:absolute;inset:var(--st) var(--sr) var(--sb) var(--sl);pointer-events:none}#pad{position:absolute;left:0;bottom:0;width:56%;height:64%;pointer-events:auto;touch-action:none}
 #base{position:absolute;left:96px;top:calc(100% - 104px);width:128px;height:128px;margin:-64px;border-radius:50%;background:#ffffff38;border:3px solid #ffffff90}#base.on{background:#ffffff55}#knob{position:absolute;inset:32px;border-radius:50%;background:var(--cream);box-shadow:0 4px 0 #0002}
 #btns{position:absolute;right:16px;bottom:28px;width:172px;height:172px}#btns button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;padding:0;font-size:16px}
 #b-boost{right:0;bottom:0;width:98px;height:98px;background:var(--red)!important;color:#fff!important;box-shadow:0 4px 0 #8f150c!important}#b-trick{left:0;top:14px;width:86px;height:86px;background:var(--yel)!important;box-shadow:0 4px 0 #dd9512!important;font-size:18px!important}

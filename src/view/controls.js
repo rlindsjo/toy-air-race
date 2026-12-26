@@ -34,6 +34,9 @@ export function controls(game) {
     if (game.sign()) return game.trick(game.sign());
     if (stick.y > .5 && stick.y > Math.abs(stick.x)) game.trick('loop'); else game.trick('roll', stick.x < -.3 ? -1 : stick.x > .3 ? 1 : 0);
   });
+  // iOS shows a magnifying glass under a finger that rests or double-taps. Only refusing the touch itself stops it;
+  // the stick and buttons listen to pointer events, which still arrive.
+  for (const type of ['touchstart', 'touchmove', 'touchend']) $('touch').addEventListener(type, e => e.preventDefault(), {passive: false});
   document.addEventListener('contextmenu', e => { if (e.target.closest('#touch')) e.preventDefault(); });
 
   return {

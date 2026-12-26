@@ -197,6 +197,9 @@ try {
     const box = id => document.getElementById(id).getBoundingClientRect(); return {left: box('time').left, right: innerWidth - box('b-boost').right, bottom: innerHeight - box('b-boost').bottom}; });
   check('controls stay clear of the notch and home bar', s.left >= 50 && s.right >= 50 && s.bottom >= 21, JSON.stringify(s));
   await m.screenshot({path: shots + 'phone-notch.png'});
+  await m.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); window.touches = []; for (const t of ['touchstart', 'touchend']) addEventListener(t, e => touches.push(e.defaultPrevented)); window.presses = 0; document.getElementById('b-boost').addEventListener('pointerdown', () => presses++); });
+  await m.tap('#b-boost'); s = await m.evaluate(() => ({touches, presses}));
+  check('a touch on the controls cannot start iOS gestures, and still presses', s.touches.length >= 2 && s.touches.every(Boolean) && s.presses == 1, JSON.stringify(s));
   check('no script errors on phone', !phone.errors.length, phone.errors.join('; '));
 
   await page.evaluate(() => { const g = __g; g.start(false); for (let k = 0; !(g.s.next == 4) && k < 9000; k++) g.step(1 / 90, true); for (let i = 0; i < 40; i++) g.step(1 / 90, true); g.draw(); }); await page.screenshot({path: shots + 'desktop-race.png'});
