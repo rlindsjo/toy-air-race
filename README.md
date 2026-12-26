@@ -26,7 +26,8 @@ The game is only static files, so any web server can host it. From this folder:
 - `src/data/tracks/`: one file per track, listing its gates and medal scores. The guide line follows your changes by itself.
 - `src/course.js`: turns a track into positions and the ideal line. Gate sizes are there too.
 - `src/data/scoring.js`: points and penalty seconds
-- `src/plane.js`: flight and cartoon bending. All the handling numbers are in `TUNE` at the top.
+- `src/data/physics.js`: all the handling and boost numbers
+- `src/plane.js`: flight and cartoon bending
 - `src/game.js`: rules, penalties, boost, camera, controls and the autopilot
 - `src/world.js`: sea, islands, clouds, gates, smoke and confetti
 - `src/sound.js`: synthesised sound effects

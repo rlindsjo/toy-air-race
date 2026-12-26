@@ -1,13 +1,7 @@
 // Flight and cartoon bending. Knows nothing about gates or scores.
 import * as T from 'three';
 import {ROLL_R} from './course.js';
-export const TUNE = {
-  cruise: 30, boost: 46,      // speed
-  turn: 1.5, climb: .8,       // turn rate in rad/s, steepest climb in rad
-  bank: 1.05,                 // how far it leans in a turn, in rad
-  rollTime: .75, rollShift: 6, loopR: 7.5, ceiling: 38,
-  zip: 4, zipMax: 12, zipFade: 4, // extra speed per swirl ball, its limit, and how fast it wears off
-};
+import {TUNE} from './data/physics.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t);
 class Spring { constructor(k, c) { this.k = k; this.c = c; this.x = 0; this.v = 0; } to(t, dt) { this.v += (this.k * (t - this.x) - this.c * this.v) * dt; this.x += this.v * dt; return this.x; } }
 

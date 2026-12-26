@@ -7,15 +7,16 @@ import {PLANES} from './data/planes.js';
 import {layout, RING_R, HALF, PYLON_H, POLE} from './course.js';
 import {SCORING} from './data/scoring.js';
 import {buildWorld, Bits, RED, CREAM, YELLOW, GREEN, PINK} from './world.js';
-import {Plane, TUNE} from './plane.js';
+import {Plane} from './plane.js';
+import {TUNE, BOOST} from './data/physics.js';
 import {startSound, engine, sfx, setMuted, muted} from './sound.js';
 const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const COST = SCORING.penalty, FILL = {gate: .08, ring: .12, ball: .012, free: .12, trick: .5}, BURN = .34;
+const COST = SCORING.penalty, FILL = BOOST.fill;
 const store = {get(k, d) { try { return JSON.parse(localStorage.getItem('tar-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('tar-' + k, JSON.stringify(v)); } catch {} }};
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---- state
-let mode = 'menu', time = 0, pen = 0, next = 0, meter = .3, count = 0, tricks = 0, clean = 0, lock = -1, queued = null, practice = false, slow = 1, look = new T.Vector3(), eye = new T.Vector3(), roll = 0, clock0 = 0, resume = 'race';
+let mode = 'menu', time = 0, pen = 0, next = 0, meter = BOOST.start, count = 0, tricks = 0, clean = 0, lock = -1, queued = null, practice = false, slow = 1, look = new T.Vector3(), eye = new T.Vector3(), roll = 0, clock0 = 0, resume = 'race';
 
 // ---- scene
 const r = new T.WebGLRenderer({antialias: true}); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.toneMapping = T.NeutralToneMapping; $('stage').prepend(r.domElement);
@@ -59,7 +60,7 @@ let invert = store.get('invert', false), best = store.get('best-score', null), b
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 function say(text, kind = '') { const d = $('say'); d.textContent = text; d.className = ''; void d.offsetWidth; d.className = 'on ' + kind; }
 function screen(id) { for (const s of ['menu', 'pause', 'end']) $(s).hidden = s != id; frameMenu(); $('hud').hidden = $('touch').hidden = mode == 'menu' || mode == 'end'; }
-function place() { P.reset(0, 9, -30, 0); next = 0; time = pen = tricks = clean = balls = bonus = combo = 0; meter = .3; lock = -1; queued = null; slow = 1; world.line.reset(); gates.forEach(g => { g.done = g.knock = 0; g.pylons.forEach(p => { p.hit = false; p.wob = 0; }); }); snap(); hud(); }
+function place() { P.reset(0, 9, -30, 0); next = 0; time = pen = tricks = clean = balls = bonus = combo = 0; meter = BOOST.start; lock = -1; queued = null; slow = 1; world.line.reset(); gates.forEach(g => { g.done = g.knock = 0; g.pylons.forEach(p => { p.hit = false; p.wob = 0; }); }); snap(); hud(); }
 function release() { keys.clear(); boostHeld = false; stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; $('base').classList.remove('on'); }
 // A running start: the countdown is flown, and ends where the race begins.
 function start(p = practice) { practice = p; course(p ? 'practice' : 'race'); startSound(); release(); place(); mode = 'count'; count = RUN_IN;
@@ -160,7 +161,7 @@ function step(dt, ai) {
   if (mode == 'count') { const b = Math.ceil(count); count -= dt; if (count <= 0) { mode = 'race'; $('big').textContent = ''; say('Go!', 'good'); sfx.beep(1); } else if (Math.ceil(count) != b) { $('big').textContent = Math.ceil(count); sfx.beep(0); } P.step(dt, 0, 0, false); world.line.step(dt, P, next, clock0); }
   else {
     const flying = mode == 'race', c = flying && !ai ? input() : flying && ai == 'boost' ? {...pilot(), b: true} : mode == 'end' ? {x: .25, y: P.y < 16 ? .4 : 0, b: false} : pilot(ai != 'straight');
-    const boosting = flying && c.b && meter > 0; if (boosting) meter = Math.max(0, meter - BURN * dt);
+    const boosting = flying && c.b && meter > 0; if (boosting) meter = Math.max(0, meter - BOOST.burn * dt);
     if (c.trick) { if (flying) trick(c.trick); else P.start(c.trick, c.trick == 'roll' ? -1 : 1, gates[next]); }
     if (flying) fire();
     const done = P.step(dt, c.x, c.y, boosting);
