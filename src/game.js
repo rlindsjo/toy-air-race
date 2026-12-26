@@ -185,6 +185,9 @@ $('track-prev').addEventListener('click', () => pickTrack(-1)); $('track-next').
 $('m-install').hidden = !(!window.Capacitor && navigator.standalone === false && matchMedia('(pointer:coarse)').matches);
 bestLine(); react(); snap(); $('load').hidden = true; $('play').disabled = $('learn').disabled = false; if (!trained) { $('learn').classList.add('go'); $('play').classList.remove('go'); } screen('menu');
 // for the tests
+// the app's splash screen stays up until there is a menu and a plane to show, and long enough to be seen
+const SPLASH_MS = 1500;
+requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => window.Capacitor?.Plugins?.SplashScreen?.hide({fadeOutDuration: 300}), Math.max(0, SPLASH_MS - performance.now()))));
 window.__g = {step, draw, spray, start: practice => start(practice ? PRACTICE.id : picked.id), P, plane, get gates() { return race.gates; }, zone: () => race.zone(), can: k => race.can(k), cam, trick, r, S, T, look: chase.look, eye: chase.eye,
   get s() { const {next, time, pen, meter, clean, tricks, collected: balls, bonus} = race; return {mode: mode(), time, pen, next, meter, clean, tricks, balls, bonus, streak: race.balls.streak, best}; }, set boost(v) { pad.boost = v; }};
 if (!window.__test) { let prev = performance.now(), acc = 0; r.setAnimationLoop(t => { acc += Math.min(.1, (t - prev) / 1000); prev = t; while (acc >= DT) { step(DT); acc -= DT; } engine(P.speed, mode() == 'race' || mode() == 'count'); draw(); }); }

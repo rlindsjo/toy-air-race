@@ -174,6 +174,13 @@ try {
   check('hits are felt in the app, flying low is not', s.high == 0 && s.low == 0 && s.hit == 'HEAVY,ERROR' && s.off == 0 && s.shown, JSON.stringify(s));
   check('the browser has no vibration setting', await page.evaluate(() => document.getElementById('vibrate-row').hidden));
 
+  const splash = async broken => { const p = await (await browser.newContext()).newPage();
+    await p.addInitScript(() => { window.__test = 1; window.hidden = []; window.Capacitor = {Plugins: {SplashScreen: {hide: () => { window.hiddenAt = performance.now(); hidden.push(!!window.__g && !document.getElementById('menu').hidden); }}}}; });
+    if (broken) await p.route('**/src/game.js', r => r.abort());
+    await p.goto(url); await p.waitForFunction(() => window.hidden.length, null, {timeout: 60000}); return p.evaluate(() => [hidden.join(), Math.round(hiddenAt)]); };
+  s = {ready: await splash(false), failed: await splash(true)};
+  check('the splash screen goes when the menu is up, or when the game cannot start', s.ready[0] == 'true' && s.ready[1] >= 1500 && s.failed[0] == 'false', JSON.stringify(s));
+
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
   await m.tap('#learn');
   s = await m.evaluate(() => { const g = __g; const goTo = () => { for (let k = 0; !(g.gates[g.s.next]?.t == 'loop' && g.zone() == 'early') && k < 12000; k++) g.step(1 / 90, true); g.step(1 / 90); };

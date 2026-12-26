@@ -3,5 +3,13 @@
   "appName": "Air race",
   "webDir": "www",
   "backgroundColor": "#8fd4fa",
-  "ios": {"scrollEnabled": false}
+  "ios": {
+    "scrollEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 10000
+    }
+  }
 }
