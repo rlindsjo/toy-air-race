@@ -45,19 +45,19 @@ function sign(word) { // faces the oncoming plane
 }
 /** Builds an item from the parts its definition lists, and notes on the gate what the game will want to move or hide. */
 function buildGate(g) {
-  const o = new T.Group(), item = g.item, style = look(g.t); o.position.set(g.x, 0, g.z); o.rotation.y = g.h; g.pylons = []; g.obj = o;
+  const o = new T.Group(), item = g.item, style = look(g.t), parts = {obj: o, sign: null, pylons: []}; o.position.set(g.x, 0, g.z); o.rotation.y = g.h;
   let top = PYLON_H; // the highest thing, for the marker above the next gate
-  for (const rx of item.pylons ?? []) { // rx: metres to the pilot's right
+  (item.pylons ?? []).forEach((rx, i) => { // rx: metres to the pilot's right
     const m = new T.Mesh(pylonOf(style.pylons), painted); m.position.x = -rx; o.add(m);
-    g.pylons.push({m, x: g.x + g.rx * rx, z: g.z + g.rz * rx, wob: 0, hit: false});
-  }
+    parts.pylons.push({m, pylon: g.pylons[i], wob: 0});
+  });
   if (style.flag) { const f = new T.Mesh(G.flag, painted); f.position.y = PYLON_H + .6; o.add(f); top = PYLON_H + 2.5; }
   if (item.side) { const a = arrow(style.arrow ?? style.pylons, item.side * Math.PI / 2, 1.5); a.position.set(-item.side * 3.6, 8, 0); o.add(a); }
   if (item.ring) {
-    const m = new T.Mesh(G.ring, painted); m.position.y = g.y; o.add(m); g.ring = m; top = g.y + item.ring;
+    const m = new T.Mesh(G.ring, painted); m.position.y = g.y; o.add(m); top = g.y + item.ring;
     const post = new T.Mesh(new T.CylinderGeometry(.22, .35, g.y - item.ring, 12), toy({color: CREAM})); post.position.y = (g.y - item.ring) / 2; o.add(post);
   }
-  if (item.bar) { const bar = new T.Mesh(barOf(style.bar, HALF * 2), painted); bar.position.y = g.y; o.add(bar); g.bar = bar; }
+  if (item.bar) { const bar = new T.Mesh(barOf(style.bar, HALF * 2), painted); bar.position.y = g.y; o.add(bar); }
   if (item.pass == 'over' || item.pass == 'under') {
     const over = item.pass == 'over', c = style.bar;
     for (const x of [-4.6, 0, 4.6]) { const a = arrow(c, over ? 0 : Math.PI, 1.25); a.position.set(x, g.y + (over ? 2.2 : -2.2), 0); o.add(a); }
@@ -66,15 +66,15 @@ function buildGate(g) {
     k.position.y = over ? h / 2 : g.y + h / 2; o.add(k); if (!over) top = g.y + 8;
   }
   if (item.pole) { // a floating pole with a ribbon showing the way around it
-    const pole = new T.Mesh(G.pole, painted); pole.position.y = g.y; o.add(pole); g.pole = pole; top = g.y + 14;
+    const pole = new T.Mesh(G.pole, painted); pole.position.y = g.y; o.add(pole); top = g.y + 14;
     const pts = []; for (let k = 0; k <= 60; k++) { const a = k / 60 * 2 * Math.PI; pts.push(new T.Vector3(-Math.cos(a) * ROLL_R, g.y + Math.sin(a) * ROLL_R, (k / 60 - .5) * POLE)); }
     o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 90, .16, 8), toy({color: PINK, emissive: PINK, emissiveIntensity: .3})));
     for (const f of [-1, 1]) [[0, 13, RED], [1.7, 12, YELLOW], [-1.6, 11.8, BLUE]].forEach(q => { const z = f * (POLE / 2 - 1), b = new T.Mesh(balloon, toy({color: q[2]})); b.position.set(q[0], g.y + q[1], z); o.add(b);
       const l = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(0, g.y, z), new T.Vector3(q[0], g.y + q[1] - 1.5, z)]), new T.LineBasicMaterial({color: CREAM})); o.add(l); });
   }
-  if (item.sign) { const s = sign(item.sign); if (item.pole) s.position.set(0, g.y + 7.6, -POLE / 2); else s.position.y = g.y + 3.6; o.add(s); g.sign = s; }
-  g.markerAt = item.trick == 'loop' ? g.y + 4 : top;
-  return o;
+  if (item.sign) { const s = sign(item.sign); if (item.pole) s.position.set(0, g.y + 7.6, -POLE / 2); else s.position.y = g.y + 3.6; o.add(s); parts.sign = s; }
+  parts.markerAt = item.trick == 'loop' ? g.y + 4 : top;
+  return parts;
 }
 
 export function buildWorld(gates, balls) {
@@ -102,9 +102,23 @@ export function buildWorld(gates, balls) {
   for (let i = 0; i < 45; i++) { const a = rnd(0, 6.28), d = span * 1.2 * Math.sqrt(rnd()), s = rnd(5, 11), x = mid[0] + d * Math.cos(a), z = mid[1] + d * Math.sin(a), y = rnd(46, 85);
     [[0, 0, 1], [1, -.15, .7], [-1, -.2, .75], [.35, .4, .7]].forEach((q, k) => puffs.setMatrixAt(i * 4 + k, M4.compose(V.set(x + q[0] * s, y + q[1] * s, z), Q.identity(), Sc.setScalar(q[2] * s)))); }
   puffs.frustumCulled = false; scene.add(puffs);
-  gates.forEach(g => scene.add(buildGate(g)));
+  const built = gates.map(buildGate), pylons = built.flatMap(b => b.pylons);
+  built.forEach(b => scene.add(b.obj));
   const line = new Line(scene, balls), marker = arrow(0xffe14d, Math.PI, 1.6); scene.add(marker);
-  return {root: scene, islands, marker, line};
+  return {
+    root: scene, marker, line,
+    markerAt: g => built[g.i].markerAt,
+    hideSign(of) { built.forEach((b, i) => { if (b.sign) b.sign.visible = of != gates[i]; }); }, // the sign of the item being rounded is out of the way
+    wobble(pylon) { pylons.find(p => p.pylon == pylon).wob = 1; },
+    reset() { for (const p of pylons) p.wob = 0; },
+    update(dt, t) {
+      for (const p of pylons) if (p.wob > 0) {
+        p.wob = Math.max(0, p.wob - dt * .7); const w = p.wob * p.wob, m = p.m;
+        m.rotation.set(Math.sin(t * 17) * .3 * w + .5 * w, 0, Math.cos(t * 15) * .22 * w);
+        m.scale.set(1 + .3 * w * Math.sin(t * 22), 1 - .25 * w * Math.sin(t * 22), 1 + .3 * w * Math.sin(t * 22));
+      }
+    },
+  };
 }
 
 /** Draws the balls. Pink ones lead around a trick obstacle. */

@@ -30,9 +30,10 @@ The game is only static files, so any web server can host it. From this folder:
 - `src/data/scoring.js`: points and penalty seconds
 - `src/data/physics.js`: all the handling and boost numbers
 - `src/core/flight.js`: how the plane moves
+- `src/core/race.js`: the game: countdown, tricks, gates, hits, penalties and score. It reports events.
 - `src/core/pilot.js`: the autopilot
 - `src/view/plane.js`: the model and its cartoon bending
-- `src/game.js`: rules, penalties, boost, camera, controls and the autopilot
+- `src/game.js`: drawing, camera, sound, controls and menus
 - `src/view/world.js`: sea, islands, clouds, items, smoke and confetti
 - `src/view/looks.js`: the colours and extras of each item
 - `src/view/sound.js`: synthesised sound effects
