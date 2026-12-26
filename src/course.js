@@ -1,6 +1,4 @@
 // Turns a track's list of gates into world positions and the ideal line through them.
-// points: a time bonus for every second under par (penalties count), each ball, and every STREAK balls in a row
-export const PAR = 90, TIME_POINTS = 100, BALL_POINTS = 10, STREAK = 10, STREAK_POINTS = 100;
 export const RING_R = 5.2, HALF = 8, PYLON_H = 15, POLE = 34, ROLL_R = 4.6;
 
 /** Turns the list into world positions. Heading 0 looks along +Z; a right turn lowers it. */

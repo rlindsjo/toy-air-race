@@ -1,6 +1,7 @@
 // Everything you see except the plane: sea, islands, clouds, gates, smoke and confetti.
 import * as T from 'three';
-import {RING_R, HALF, PYLON_H, POLE, ROLL_R, STREAK, racingLine} from './course.js';
+import {RING_R, HALF, PYLON_H, POLE, ROLL_R, racingLine} from './course.js';
+import {SCORING} from './data/scoring.js';
 export const RED = 0xe8402f, CREAM = 0xfff6e6, YELLOW = 0xffb71f, NAVY = 0x17408f, GREEN = 0x37b26b, PINK = 0xe23f97; // pink always means: do a trick here
 const toy = (o = {}) => new T.MeshStandardMaterial({roughness: .38, ...o});
 let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
@@ -139,7 +140,7 @@ class Line {
     const miss = d => { d.missed = true; this.streak = 0; };
     const take = i => {
       for (let j = this.at; j < i; j++) if (!D[j].got && !D[j].missed) miss(D[j]);
-      D[i].got = true; got.n++; if (D[i].swirl) got.swirl++; if (++this.streak % STREAK == 0) got.bonus++;
+      D[i].got = true; got.n++; if (D[i].swirl) got.swirl++; if (++this.streak % SCORING.streak == 0) got.bonus++;
     };
     if (k?.around && k.clean) {
       if (k.kind == 'roll' && !k.swung) { this.swing(k); k.swung = true; }
