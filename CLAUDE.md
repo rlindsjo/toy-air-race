@@ -16,7 +16,8 @@ A short browser air race: a cartoon toy Spitfire flies a timed course of pylons,
 
 - Plain ES modules and three.js 0.170.0 from a CDN through the import map in `index.html`. No build step, so keep it that way unless the owner agrees.
 - Axes: +Y up, +Z forward, +X is the plane's left. Heading 0 looks along +Z, and turning right lowers the heading.
-- The game runs in fixed steps of 1/90 s: `step(dt)` changes state, `draw()` only renders.
+- The game runs in fixed steps of 1/90 s: `Race.step` in `src/core/race.js` changes state and notes events, `src/game.js` reacts to them, and `draw()` only renders.
+- `tests/golden.json` records how fixed flights go. A restructuring must not change it; record it again only with a deliberate change to how the game plays.
 - Pink always means "do a trick here". Green bar: over. Red bar: under.
 - Planes share bone, blend shape and animation names (see `planes/README.md`). `src/view/plane.js` bends the bones itself and does not play the baked animations. The Me 163 S has no tailplane bones, so check before using them.
 - The guide line and the autopilot both come from the track's list. A new item made of existing parts only needs an entry in `src/data/items.js`; a new way of passing also needs `src/core/rules.js`.
@@ -25,7 +26,7 @@ A short browser air race: a cartoon toy Spitfire flies a timed course of pylons,
 
 ## Code structure
 
-The owner's rules. The code does not meet them yet: move towards them, and never further away.
+The owner's rules. `tests/unit/structure.test.js` checks some of them.
 
 - **Game logic is separate from presentation.** Flight, gates, touches and hits, balls, streaks, scoring, penalties and the autopilot live in `src/core/`. Nothing there uses three.js, the page, sound or storage. It takes input and a time step, keeps the state and reports events (gate cleared, pylon hit).
 - **Presentation only shows.** Drawing, sound, menus and controls read the state and react to events. They never decide an outcome, and the game must play the same without them.

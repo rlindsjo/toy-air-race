@@ -21,6 +21,18 @@ The game is only static files, so any web server can host it. From this folder:
 - The server must send `.js` files as `text/javascript`, which nearly all do. Players' browsers also fetch three.js from jsDelivr and the font from Google Fonts.
 - To update, run it again. If browsers keep showing the old version, have the server send `Cache-Control: no-cache`.
 
+## Adding and changing things
+
+- **A track:** copy `src/data/tracks/race.js`, give it a new `id` and `name`, and list it in `src/data/tracks/index.js`. The menu then shows a track picker. Set its medals from `node tools/fly.js <id>`.
+- **An item:** add an entry to `src/data/items.js` using the existing parts and ways of passing, and use its name in a track. Give it colours in `src/view/looks.js` if you like.
+- **A plane:** put its `.glb` in `planes/models/` and list it in `src/data/planes.js`. It needs the rig described in `planes/README.md`.
+- **Scoring:** `src/data/scoring.js`, and each track's medals.
+- **Physics:** `src/data/physics.js`, and what each item adds to the boost meter in `items.js`.
+
+These need code: a new way of passing an item (`src/core/rules.js`), a new trick (`rules.js` and `core/flight.js`), and a new kind of shape (`src/view/world.js`).
+
+After a deliberate change to how the game plays, record the reference flights again: `RECORD=1 npm test` in `tests/`.
+
 ## Try a track without graphics
 
     node tools/fly.js          # every track, or give a track's id
