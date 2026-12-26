@@ -25,9 +25,22 @@ The game is only static files, so any web server can host it. From this folder:
 
 On an iPhone, open the game in Safari and choose Share, then **Add to Home Screen**. Started from that icon it runs without Safari's bars. It still needs a network connection, and it keeps its own best score and settings, separate from Safari's.
 
+## Track editor
+
+    python3 -m http.server 8000     # in the project folder
+
+Then open http://localhost:8000/tools/editor/. It needs no Node.
+
+- **Gates:** drag them on the map, pick the item (which also decides the trick), and add or delete. Heights are dragged in the side view.
+- **Ball line:** draw it roughly, drag its points, or press Smooth. Bends too tight to follow are red.
+- **Timing:** the autopilot flies the shortest way and the ball line after every change, with the time for each gate.
+- **Fly it** opens the game with your track. **Download track file** gives the file for `src/data/tracks/`; list it in `index.js`.
+
+The editor keeps your work in the browser, but only the downloaded file is safe. It is not deployed by `deploy.sh`.
+
 ## Adding and changing things
 
-- **A track:** copy `src/data/tracks/race.js`, give it a new `id` and `name`, and list it in `src/data/tracks/index.js`. The menu then shows a track picker. Set its medals from `node tools/fly.js <id>`.
+- **A track:** make one in the track editor (above), or copy `src/data/tracks/race.js`, give it a new `id` and `name`. List it in `src/data/tracks/index.js`. The menu then shows a track picker. Set its medals from `node tools/fly.js <id>`.
 - **An item:** add an entry to `src/data/items.js` using the existing parts and ways of passing, and use its name in a track. Give it colours in `src/view/looks.js` if you like.
 - **A plane:** put its `.glb` in `planes/models/` and list it in `src/data/planes.js`. It needs the rig described in `planes/README.md`.
 - **Scoring:** `src/data/scoring.js`, and each track's medals.
@@ -54,6 +67,8 @@ The autopilot flies it and reports the time, points, balls and any gate it could
 - `src/core/flight.js`: how the plane moves
 - `src/core/race.js`: the game: countdown, tricks, gates, hits, penalties and score. It reports events.
 - `src/core/pilot.js`: the autopilot
+- `src/core/analyze.js`: flies a track and times the ways through
+- `tools/editor/`: the track editor
 - `src/view/controls.js`: keyboard, thumb stick and buttons
 - `src/view/camera.js`: the camera that follows the plane
 - `src/view/plane.js`: the model and its cartoon bending

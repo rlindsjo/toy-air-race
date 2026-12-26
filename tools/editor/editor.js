@@ -3,6 +3,7 @@ import {state, onChange, change, load, refresh, undo, redo} from './state.js';
 import {fit} from './map.js';
 import './profile.js';
 import './line.js';
+import './timing.js';
 import {trackSource} from './file.js';
 import {TRACKS} from '../../src/data/tracks/index.js';
 import {ITEMS} from '../../src/data/items.js';

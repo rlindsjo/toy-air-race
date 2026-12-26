@@ -148,6 +148,9 @@ try {
   const bumps = () => editor.evaluate(() => { const v = __editor.state.track.gates[2].via ?? []; return {n: v.length, rough: v.slice(1, -1).reduce((s, p, i) => s + Math.abs(v[i][1] - 2 * p[1] + v[i + 2][1]), 0), side: Math.max(...v.map(p => Math.abs(p[1])))}; });
   const drawn = await bumps(); await editor.click('#smooth'); const smoothed = await bumps();
   check('a drawn line becomes points, and smoothing evens them out', drawn.n == 7 && drawn.side > 4 && smoothed.rough < drawn.rough && !broke.length, JSON.stringify({drawn, smoothed}) + broke.join('; '));
+  await editor.selectOption('#open', 'race'); await editor.waitForSelector('#splits tr[data-gate="17"]');
+  s = await editor.evaluate(() => ({times: document.getElementById('times').textContent, problems: document.getElementById('problems').textContent, rows: document.querySelectorAll('#splits tr[data-gate]').length}));
+  check('the editor times the ways through', /Shortest way/.test(s.times) && s.rows == 18 && !s.problems && !broke.length, JSON.stringify(s) + broke.join('; '));
   await editor.screenshot({path: shots + 'editor.png'});
 
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
