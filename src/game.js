@@ -75,13 +75,14 @@ $('plane-prev').addEventListener('click', () => choose(-1)); $('plane-next').add
 // ---- what the player has chosen
 const chase = chaseCamera(cam, P, still), snap = () => { plane.sync(P); chase.snap(); };
 fit();
-const bestKey = t => t.id == 'race' ? 'best-score' : `best-score-${t.id}`; // each race track keeps its own best
+let easy = store.get('easy', false);
+const bestKey = t => (t.id == 'race' ? 'best-score' : `best-score-${t.id}`) + (easy ? '-easy' : ''); // each track keeps its own best, and Easy mode another
 let invert = store.get('invert', false), best = store.get(bestKey(picked), null), combo = 0, trained = store.get('trained', false);
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 function say(text, kind = '') { const d = $('say'); d.textContent = text; d.className = ''; void d.offsetWidth; d.className = 'on ' + kind; }
 function screen(id) { for (const s of ['menu', 'pause', 'end']) $(s).hidden = s != id; frameMenu(); $('hud').hidden = $('touch').hidden = mode() == 'menu' || mode() == 'end'; }
 
-function start(id = race.track.id) { paused = false; course(id); startSound(); pad.release(); race.start(); react(); screen(''); }
+function start(id = race.track.id) { paused = false; course(id); startSound(); pad.release(); race.easy = easy; best = store.get(bestKey(race.track.kind == 'race' ? race.track : picked), null); race.start(); react(); screen(''); }
 function menu() { paused = false; bestLine(); course(picked.id); race.demo(); react(); screen('menu'); engine(0, false); }
 function pause(on) {
   if (on && (mode() == 'race' || mode() == 'count')) { paused = true; pad.release(); engine(0, false); screen('pause'); $('go-on').focus(); }
@@ -96,7 +97,7 @@ function finish() {
   const res = race.result(), rec = best === null || res.total > best, m = res.medal;
   if (rec) { best = res.total; store.set(bestKey(race.track), best); } for (let i = 0; i < 50; i++) burst(P.x, P.y + 2, P.z, 1);
   $('e-time').textContent = `${num(res.total)} pts`; $('e-title').textContent = m ? `${m[0].toUpperCase() + m.slice(1)} medal!` : 'Course complete'; $('medal').className = m; $('medal').hidden = !m;
-  $('e-list').innerHTML = [['Time, with penalties', fmt(res.time)], ['Time bonus', num(res.timeBonus)], [`Balls (${res.balls})`, num(res.ballPoints)], ['Streak bonus', num(res.streakPoints)], ['Penalties', res.penalty ? `+${res.penalty} s` : 'None'], ['Clean gates', `${res.clean} of ${res.gates}`], ['Clean tricks', res.tricks], ['Best score', num(best) + (rec ? ' (new)' : '')]].map(a => `<div><dt>${a[0]}</dt><dd>${a[1]}</dd></div>`).join('');
+  $('e-list').innerHTML = [['Time, with penalties', fmt(res.time)], ['Time bonus', num(res.timeBonus)], [`Balls (${res.balls})`, num(res.ballPoints)], ['Streak bonus', num(res.streakPoints)], ['Penalties', res.penalty ? `+${res.penalty} s` : 'None'], ['Clean gates', `${res.clean} of ${res.gates}`], ['Clean tricks', res.tricks], ...race.easy ? [['Mode', 'Easy']] : [], ['Best score', num(best) + (rec ? ' (new)' : '')]].map(a => `<div><dt>${a[0]}</dt><dd>${a[1]}</dd></div>`).join('');
   screen('end'); $('again').focus();
 }
 function burst(x, y, z, n = 26) { const c = [RED, YELLOW, CREAM, GREEN, BLUE], q = P.speed * 1.05; for (let i = 0; i < n; i++) confetti.add(x, y, z, Math.sin(P.h) * q + (Math.random() - .5) * 16, Math.random() * 11, Math.cos(P.h) * q + (Math.random() - .5) * 16, .9 + Math.random() * .6, .6 + Math.random() * .5, c[i % 5]); }
@@ -134,7 +135,7 @@ function step(dt, ai) { // ai: for tests, lets the autopilot race. true, 'boost'
   const c = race.phase != 'race' ? undefined : !ai ? {...pad.input(), manual: true} : {...pilot(race, ai != 'straight'), boost: ai == 'boost'};
   dt = race.step(dt, c); combo = Math.max(0, combo - dt);
   plane.update(P, dt, race.boosting);
-  if (race.phase != 'end') world.line.update(dt, race.next, clock0);
+  if (race.phase != 'end') world.line.update(dt, race.next, clock0, race.easy ? 2 : 1);
   react();
   if (race.phase != 'count' && (puffT += dt) > .025 && (P.trick || race.boosting)) { puffT = 0; const h = P.h; smoke.add(P.x - Math.sin(h) * 2 * Math.cos(P.pitch + P.extraPitch), P.y - Math.sin(P.pitch + P.extraPitch) * 2, P.z - Math.cos(h) * 2 * Math.cos(P.pitch + P.extraPitch), 0, .5, 0, P.trick?.kind == 'loop' ? 1.4 : .3, .7); }
   world.update(dt, clock0); spray.step(dt, P, race.islands); smoke.step(dt); confetti.step(dt); chase.follow(dt);
@@ -172,6 +173,8 @@ $('invert').checked = invert; $('invert').addEventListener('change', e => { inve
 $('sound').checked = !store.get('mute', false); setMuted(!$('sound').checked); $('sound').addEventListener('change', e => { setMuted(!e.target.checked); store.set('mute', !e.target.checked); });
 $('vibrate-row').hidden = !haptics.available;
 $('vibrate').checked = haptics.on = store.get('vibrate', true); $('vibrate').addEventListener('change', e => { haptics.on = e.target.checked; store.set('vibrate', haptics.on); });
+$('easy').checked = easy;
+$('easy').addEventListener('change', e => { easy = e.target.checked; store.set('easy', easy); best = store.get(bestKey(picked), null); bestLine(); });
 function bestLine() { const gold = `Gold: ${num(picked.medals.gold)} points`; $('m-best').textContent = best === null ? gold : `Your best: ${num(best)}. ${gold}`; }
 // the track picker shows only when there is more than one race to pick from
 function pickTrack(step) {

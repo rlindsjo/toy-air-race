@@ -129,9 +129,9 @@ class Line {
     balls.dots.forEach((d, k) => this.m.setColorAt(k, new T.Color(d.trick ? PINK : 0xffcf2e))); this.o = new T.Object3D(); scene.add(this.m);
   }
   /** Balls of this gate and the next one pop up, and shrink away when collected. */
-  update(dt, next, t) {
+  update(dt, next, t, ahead = 1) { // ahead: how many gates past the next one are shown
     this.balls.dots.forEach((d, i) => {
-      const want = !d.got && d.i >= next && d.i <= next + 1 ? 1 : 0; this.size[i] += (want - this.size[i]) * Math.min(1, dt * (want ? 5 : 14));
+      const want = !d.got && d.i >= next && d.i <= next + ahead ? 1 : 0; this.size[i] += (want - this.size[i]) * Math.min(1, dt * (want ? 5 : 14));
       this.o.position.set(d.x, d.y, d.z); this.o.scale.setScalar(Math.max(.0001, this.size[i] * (1 + .15 * Math.sin(t * 6 - i * .7)))); this.o.updateMatrix(); this.m.setMatrixAt(i, this.o.matrix);
     }); this.m.instanceMatrix.needsUpdate = true;
   }

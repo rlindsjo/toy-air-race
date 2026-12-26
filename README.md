@@ -47,6 +47,10 @@ The app is this same game inside [Capacitor](https://capacitorjs.com). It needs 
 
 In Xcode, pick your iPhone and press Run. The first time, choose your Apple ID as the team (target App, Signing & Capabilities), and turn on Developer Mode on the phone. With a free Apple ID the app stops opening after 7 days; run it again from Xcode. Run `npm run ios` again after every change to the game.
 
+## Easy mode
+
+A switch on the menu. The plane leans towards the golden line when you are not steering hard, flies a little slower, shows one more gate of balls, reaches further for them, and takes a trick pressed much earlier (a roll also a little late). It keeps its own best scores. The numbers are in `src/data/easy.js`.
+
 ## Adding and changing things
 
 The races, easiest first: Lagoon cruise, Harbour hop, Island race, Slalom sprint and Quick hands (the order in `src/data/tracks/index.js`).

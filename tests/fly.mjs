@@ -181,6 +181,12 @@ try {
   s = {ready: await splash(false), failed: await splash(true)};
   check('the splash screen goes when the menu is up, or when the game cannot start', s.ready[0] == 'true' && s.ready[1] >= 1500 && s.failed[0] == 'false', JSON.stringify(s));
 
+  const soft = await (await browser.newContext()).newPage(); await soft.addInitScript(() => { window.__test = 1; localStorage.setItem('tar-track', 'race'); localStorage.setItem('tar-best-score', '1234'); });
+  await soft.goto(url); await soft.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
+  await soft.click('#easy'); const line = await soft.textContent('#m-best'); await soft.click('#play');
+  s = await soft.evaluate(() => { const g = __g; for (let n = 0; g.s.mode != 'end' && n < 18000; n++) g.step(1 / 90, true); return {mode: g.s.mode, result: document.getElementById('e-list').textContent, normal: localStorage.getItem('tar-best-score'), easy: +localStorage.getItem('tar-best-score-easy')}; });
+  check('Easy mode keeps its own best score', !line.includes('1,234') && s.mode == 'end' && s.result.includes('ModeEasy') && s.normal == '1234' && s.easy > 0, JSON.stringify({line, ...s, result: undefined}));
+
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
   await m.tap('#learn');
   s = await m.evaluate(() => { const g = __g; const goTo = () => { for (let k = 0; !(g.gates[g.s.next]?.t == 'loop' && g.zone() == 'early') && k < 12000; k++) g.step(1 / 90, true); g.step(1 / 90); };
