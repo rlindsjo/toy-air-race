@@ -139,6 +139,12 @@ try {
       const r = __g.P.trick ? `${__g.P.trick.kind} ${__g.P.trick.dir}` : 'none'; at('pointerup', 100, 600); return r; }, [dx, dy]);
   }
   check('away from signs, the stick picks the trick', stick.neutral == 'roll 1' && stick.left == 'roll -1' && stick.up == 'loop 1', JSON.stringify(stick));
+  // a notch and home bar, as on an iPhone held sideways
+  await m.setViewportSize({width: 780, height: 360});
+  s = await m.evaluate(() => { const style = document.documentElement.style; style.setProperty('--sl', '50px'); style.setProperty('--sr', '50px'); style.setProperty('--sb', '21px'); __g.start(false); __g.draw();
+    const box = id => document.getElementById(id).getBoundingClientRect(); return {left: box('time').left, right: innerWidth - box('b-boost').right, bottom: innerHeight - box('b-boost').bottom}; });
+  check('controls stay clear of the notch and home bar', s.left >= 50 && s.right >= 50 && s.bottom >= 21, JSON.stringify(s));
+  await m.screenshot({path: shots + 'phone-notch.png'});
   check('no script errors on phone', !phone.errors.length, phone.errors.join('; '));
 
   await page.evaluate(() => { const g = __g; g.start(false); for (let k = 0; !(g.s.next == 4) && k < 9000; k++) g.step(1 / 90, true); for (let i = 0; i < 40; i++) g.step(1 / 90, true); g.draw(); }); await page.screenshot({path: shots + 'desktop-race.png'});
