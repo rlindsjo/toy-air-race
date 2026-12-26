@@ -1,8 +1,7 @@
 // Flies the game in headless Chrome with the built-in autopilot and checks the rules.
 // Setup once: cd tests && npm install      Run: npm test
 // RECORD=1 npm test records the reference flights again: only after a deliberate change to how the game plays.
-// Uses the Chrome already on this computer, and needs internet for three.js.
-// THREE_DIR=/path/to/node_modules/three serves three.js from disk instead.
+// Uses the Chrome already on this computer. Needs no internet.
 import {chromium} from 'playwright-core';
 import http from 'node:http';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
@@ -12,7 +11,7 @@ import {FLIGHTS, fly as flight} from './flights.js';
 import {differences} from './compare.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), shots = fileURLToPath(new URL('./shots/', import.meta.url));
-const type = {'.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.json': 'application/json', '.png': 'image/png'};
+const type = {'.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css', '.woff2': 'font/woff2'};
 const server = http.createServer(async (q, a) => {
   try { const p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)), f = join(root, p == '/' ? 'index.html' : p); const body = await readFile(f); a.writeHead(200, {'content-type': type[extname(f)] || 'application/octet-stream'}); a.end(body); }
   catch { a.writeHead(404); a.end(); }
@@ -26,7 +25,6 @@ const check = (name, ok, info = '') => { if (!ok) failed++; console.log(`${ok ? 
 async function open(options) {
   const page = await (await browser.newContext(options)).newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  if (process.env.THREE_DIR) await page.route('**/three@*/**', async r => r.fulfill({body: await readFile(join(process.env.THREE_DIR, r.request().url().split(/three@[^/]+\//)[1])), contentType: 'text/javascript'}));
   await page.addInitScript(() => { window.__test = 1; localStorage.setItem('tar-track', 'race'); }); // __test stops the draw loop: the test steps the game itself. The checks are made on the Island race.
   await page.goto(url); await page.waitForFunction(() => window.__g, null, {timeout: 60000}); return {page, errors};
 }
@@ -110,7 +108,6 @@ try {
 
   // a track added to the list shows up on the menu, can be flown, and keeps its own best score
   const extra = await (await browser.newContext()).newPage(), oops = []; extra.on('pageerror', e => oops.push(e.message));
-  if (process.env.THREE_DIR) await extra.route('**/three@*/**', async r => r.fulfill({body: await readFile(join(process.env.THREE_DIR, r.request().url().split(/three@[^/]+\//)[1])), contentType: 'text/javascript'}));
   await extra.route('**/data/tracks/index.js', r => r.fulfill({contentType: 'text/javascript', body: "import race from './race.js';\nimport practice from './practice.js';\nexport const TRACKS = [race, practice, {...race, id: 'short', name: 'Short race', gates: race.gates.slice(0, 3)}];\nexport const track = id => TRACKS.find(t => t.id == id);\n"}));
   await extra.addInitScript(() => { window.__test = 1; });
   await extra.goto(url); await extra.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
@@ -161,6 +158,10 @@ try {
   s = await editor.evaluate(() => ({times: document.getElementById('times').textContent, problems: document.getElementById('problems').textContent, rows: document.querySelectorAll('#splits tr[data-gate]').length}));
   check('the editor times the ways through', /Shortest way/.test(s.times) && s.rows == 18 && !s.problems && !broke.length, JSON.stringify(s) + broke.join('; '));
   await editor.screenshot({path: shots + 'editor.png'});
+
+  const outside = [], alone = await (await browser.newContext()).newPage(); alone.on('request', r => { if (!r.url().startsWith(url) && /^https?:/.test(r.url())) outside.push(r.url()); });
+  await alone.addInitScript(() => { window.__test = 1; }); await alone.goto(url); await alone.waitForFunction(() => window.__g, null, {timeout: 60000});
+  check('the game loads nothing from other servers', !outside.length && await alone.evaluate(async () => (await document.fonts.load('600 20px Fredoka')).length > 0), outside.join());
 
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
   await m.tap('#learn');

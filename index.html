@@ -6,7 +6,7 @@
 <link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" content="#8fd4fa"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Air race">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap">
+<link rel="stylesheet" href="vendor/fredoka/fredoka.css">
 <style>
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);color-scheme:light;--ink:#12305c;--red:#d3281c;--yel:#ffc23d;--cream:#fff8ea}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
@@ -58,6 +58,6 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #a9c6dd}button.go{bac
   <section id="pause" class="card" hidden><h2>Paused</h2><button id="go-on" class="go">Keep flying</button><button id="restart">Restart</button><button id="to-menu">Menu</button></section>
   <section id="end" class="card" hidden><h2 id="e-title"></h2><div id="medal"></div><div id="e-time"></div><dl id="e-list"></dl><button id="again" class="go">Race again</button><button id="e-menu">Menu</button></section>
 </main>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 <script type="module">import('./src/game.js').catch(e=>{console.error(e);const l=document.getElementById('load');l.hidden=false;l.textContent='The game could not start. Reload the page to try again.'})</script>
 </body></html>

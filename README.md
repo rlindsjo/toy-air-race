@@ -6,7 +6,7 @@ A browser air race with seven toy planes to choose from. Plain JavaScript and th
 
     python3 -m http.server 8000
 
-Run it in this folder and open http://localhost:8000. To play on a phone on the same Wi-Fi, open http://YOUR-MAC-IP:8000. Three.js and the font load from the internet.
+Run it in this folder and open http://localhost:8000. To play on a phone on the same Wi-Fi, open http://YOUR-MAC-IP:8000. Three.js and the font are in `vendor/`, so it needs no internet.
 
 ## Put it on a web server
 
@@ -16,7 +16,7 @@ The game is only static files, so any web server can host it. From this folder:
     ./deploy.sh user@example.com:/var/www/html/air-race             # uploads
 
 - You need SSH access to the server, and rsync installed on it. The destination's parent folder must already exist.
-- It copies `index.html`, `manifest.json`, `icons/`, the code in `src/` and `planes/models/*.glb`, readable by everyone, and never deletes anything on the server. If a file is removed from the game, remove it on the server by hand.
+- It copies `index.html`, `manifest.json`, `icons/`, `vendor/`, the code in `src/` and `planes/models/*.glb`, readable by everyone, and never deletes anything on the server. If a file is removed from the game, remove it on the server by hand.
 - Open the folder's address with a trailing slash, for example https://example.com/air-race/.
 - The server must send `.js` files as `text/javascript`, which nearly all do. Players' browsers also fetch three.js from jsDelivr and the font from Google Fonts.
 - To update, run it again. If browsers keep showing the old version, have the server send `Cache-Control: no-cache`.

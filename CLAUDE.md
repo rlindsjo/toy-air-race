@@ -14,7 +14,7 @@ A short browser air race: a cartoon toy Spitfire flies a timed course of pylons,
 
 ## Technical notes
 
-- Plain ES modules and three.js 0.170.0 from a CDN through the import map in `index.html`. No build step, so keep it that way unless the owner agrees.
+- Plain ES modules and three.js 0.170.0, copied into `vendor/`, through the import map in `index.html`. No build step, so keep it that way unless the owner agrees.
 - Axes: +Y up, +Z forward, +X is the plane's left. Heading 0 looks along +Z, and turning right lowers the heading.
 - The game runs in fixed steps of 1/90 s: `Race.step` in `src/core/race.js` changes state and notes events, `src/game.js` reacts to them, and `draw()` only renders.
 - `tests/golden.json` records how fixed flights go. A restructuring must not change it; record it again only with a deliberate change to how the game plays.
