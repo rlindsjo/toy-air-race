@@ -122,6 +122,12 @@ try {
   });
   check('it can be added to the Home Screen', s.start == './' && !s.missing, JSON.stringify(s));
 
+  const hint = async standalone => { const p = await (await browser.newContext({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true})).newPage();
+    await p.addInitScript(v => { window.__test = 1; if (v !== null) Object.defineProperty(navigator, 'standalone', {get: () => v}); }, standalone);
+    await p.goto(url); await p.waitForFunction(() => window.__g, null, {timeout: 60000}); if (standalone === false) await p.screenshot({path: shots + 'iphone-menu.png'}); return p.isVisible('#m-install'); };
+  s = {safari: await hint(false), installed: await hint(true), other: await hint(null)};
+  check('only iPhone Safari is told about the Home Screen', s.safari && !s.installed && !s.other, JSON.stringify(s));
+
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
   await m.tap('#learn');
   s = await m.evaluate(() => { const g = __g; const goTo = () => { for (let k = 0; !(g.gates[g.s.next]?.t == 'loop' && g.zone() == 'early') && k < 12000; k++) g.step(1 / 90, true); g.step(1 / 90); };

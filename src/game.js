@@ -174,6 +174,8 @@ function pickTrack(step) {
 $('track-pick').hidden = RACES.length < 2; $('track-name').textContent = picked.name;
 $('track-prev').addEventListener('click', () => pickTrack(-1)); $('track-next').addEventListener('click', () => pickTrack(1));
 
+// only iPhones and iPads say false here, and only in the browser: started from the Home Screen it is true
+$('m-install').hidden = !(navigator.standalone === false && matchMedia('(pointer:coarse)').matches);
 bestLine(); react(); snap(); $('load').hidden = true; $('play').disabled = $('learn').disabled = false; if (!trained) { $('learn').classList.add('go'); $('play').classList.remove('go'); } screen('menu');
 // for the tests
 window.__g = {step, draw, start: practice => start(practice ? PRACTICE.id : picked.id), P, plane, get gates() { return race.gates; }, zone: () => race.zone(), can: k => race.can(k), cam, trick, r, S, T, look: chase.look, eye: chase.eye,
