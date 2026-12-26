@@ -1,12 +1,15 @@
 // Flies the game in headless Chrome with the built-in autopilot and checks the rules.
 // Setup once: cd tests && npm install      Run: npm test
+// RECORD=1 npm test records the reference flights again: only after a deliberate change to how the game plays.
 // Uses the Chrome already on this computer, and needs internet for three.js.
 // THREE_DIR=/path/to/node_modules/three serves three.js from disk instead.
 import {chromium} from 'playwright-core';
 import http from 'node:http';
-import {readFile, mkdir} from 'node:fs/promises';
+import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {FLIGHTS, fly as flight} from './flights.js';
+import {differences} from './compare.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), shots = fileURLToPath(new URL('./shots/', import.meta.url));
 const type = {'.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary'};
@@ -64,6 +67,13 @@ try {
     g.P.x += 12; for (let i = 0; i < 90; i++) g.step(1 / 90, false); return {had, now: g.s.streak, missed: g.s.balls == balls}; });
   check('missing a ball ends the streak', s.had == 5 && s.now == 0 && s.missed, JSON.stringify(s));
   check('no script errors on desktop', !errors.length, errors.join('; '));
+
+  const flown = {};
+  for (const [name, plan] of Object.entries(FLIGHTS)) flown[name] = await (await open({viewport: {width: 400, height: 300}})).page.evaluate(`(${flight})(__g, ${JSON.stringify(plan)})`);
+  const golden = new URL('./golden.json', import.meta.url);
+  if (process.env.RECORD) await writeFile(golden, JSON.stringify(flown) + '\n');
+  const changed = differences(JSON.parse(await readFile(golden)), flown);
+  check('flies exactly as recorded', !changed, changed);
 
   s = await page.evaluate(() => { const g = __g, q = g.P.obj.rotation; g.start(false); for (let i = 0; i < 90 * 14; i++) g.step(1 / 90, true); const before = q.y; g.start(false); g.step(1 / 90); return {before: +before.toFixed(2), x: q.x, y: q.y, z: q.z}; });
   check('the plane faces the first gate during the countdown', Math.abs(s.before) > .2 && !s.x && !s.y && !s.z, JSON.stringify(s));
