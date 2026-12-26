@@ -1,6 +1,6 @@
 // Flight and cartoon bending. Knows nothing about gates or scores.
 import * as T from 'three';
-import {ROLL_R} from './course.js';
+import {ROLL_R} from './core/course.js';
 import {TUNE} from './data/physics.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t);
 class Spring { constructor(k, c) { this.k = k; this.c = c; this.x = 0; this.v = 0; } to(t, dt) { this.v += (this.k * (t - this.x) - this.c * this.v) * dt; this.x += this.v * dt; return this.x; } }

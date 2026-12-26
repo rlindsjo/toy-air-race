@@ -1,6 +1,6 @@
 // Everything you see except the plane: sea, islands, clouds, gates, smoke and confetti.
 import * as T from 'three';
-import {RING_R, HALF, PYLON_H, POLE, ROLL_R, racingLine} from './course.js';
+import {RING_R, HALF, PYLON_H, POLE, ROLL_R, racingLine} from './core/course.js';
 import {SCORING} from './data/scoring.js';
 export const RED = 0xe8402f, CREAM = 0xfff6e6, YELLOW = 0xffb71f, NAVY = 0x17408f, GREEN = 0x37b26b, PINK = 0xe23f97; // pink always means: do a trick here
 const toy = (o = {}) => new T.MeshStandardMaterial({roughness: .38, ...o});

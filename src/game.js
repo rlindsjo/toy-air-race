@@ -4,7 +4,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {TRACKS, track} from './data/tracks/index.js';
 import {PLANES} from './data/planes.js';
-import {layout, RING_R, HALF, PYLON_H, POLE} from './course.js';
+import {layout, RING_R, HALF, PYLON_H, POLE} from './core/course.js';
 import {SCORING} from './data/scoring.js';
 import {buildWorld, Bits, RED, CREAM, YELLOW, GREEN, PINK} from './world.js';
 import {Plane} from './plane.js';
