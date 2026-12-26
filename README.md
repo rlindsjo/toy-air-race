@@ -1,6 +1,6 @@
 # Toy air race
 
-A browser air race with a toy Spitfire. Plain JavaScript and three.js, with no build step.
+A browser air race with seven toy planes to choose from. Plain JavaScript and three.js, with no build step.
 
 ## Play it locally
 
@@ -18,7 +18,7 @@ Run it in this folder and open http://localhost:8000. To play on a phone on the 
 - `tests/`: an autopilot test of the rules. Run `npm install` once in that folder, then `npm test`.
 - `planes/`: all seven plane models and the Python source that generates them
 
-To fly another plane, change `toy-spitfire.glb` in `src/game.js` to any file in `planes/models/`.
+The planes on the menu are listed in `PLANES` in `src/game.js`. They all fly the same.
 
 ## Rules
 

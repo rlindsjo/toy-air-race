@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Toy air race</title>
-<meta name="claude:search" content="A cartoon 3D air race game. Fly a chubby toy Spitfire against the clock between striped pylons, through rings and over or under bars, following golden balls, and loop or barrel roll around pink obstacles to fill a boost meter. A practice flight teaches each move. Touch stick and buttons on a phone, arrow keys on a computer. Bright blue sea, green islands, medals and best time.">
+<meta name="claude:search" content="A cartoon 3D air race game. Pick one of seven chubby toy planes and fly against the clock between striped pylons, through rings and over or under bars, following golden balls, and loop or barrel roll around pink obstacles to fill a boost meter. A practice flight teaches each move. Touch stick and buttons on a phone, arrow keys on a computer. Bright blue sea, green islands, medals and best time.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap">
 <style>
@@ -14,7 +14,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #a9c6dd}button.go{bac
 :focus-visible{outline:3px solid #12305c;outline-offset:3px}
 .card{position:absolute;left:50%;bottom:max(16px,4vh);transform:translateX(-50%);width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--cream);border-radius:28px;padding:20px 22px 22px;display:grid;gap:12px;box-shadow:0 6px 0 #dcc89c}
 .card p{margin:0}.keys{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0;font-size:15px}.keys dt{font-weight:600}.keys dd{margin:0}
-.opts{display:flex;flex-wrap:wrap;gap:4px 20px}.opts label{display:flex;align-items:center;gap:8px;min-height:44px}.opts input{width:22px;height:22px;accent-color:var(--red)}
+.pick{display:flex;align-items:center;gap:10px}.pick b{flex:1;text-align:center;font-weight:600;font-size:20px}.pick button{width:48px;padding:0;font-size:28px;line-height:1}.opts{display:flex;flex-wrap:wrap;gap:4px 20px}.opts label{display:flex;align-items:center;gap:8px;min-height:44px}.opts input{width:22px;height:22px;accent-color:var(--red)}
 #e-time:empty{display:none}#e-time{font-size:52px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}#e-list{margin:0;display:grid;gap:4px}#e-list div{display:flex;justify-content:space-between}#e-list dd{margin:0;font-weight:600}
 #medal{position:absolute;right:24px;top:22px;width:64px;height:64px;border-radius:50%;border:7px solid #ffffff90}.gold{background:#ffbe22}.silver{background:#b9c6d6}.bronze{background:#d08648}
 #hud{position:absolute;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 0 #12305c99}
@@ -35,6 +35,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #a9c6dd}button.go{bac
 .t{display:none}@media(any-pointer:coarse){.t{display:grid}.k{display:none!important}#meter{bottom:auto;top:62px;right:14px;left:auto;transform:none;width:150px;height:20px}}
 @media(hover:hover) and (pointer:fine){#btns,#base{display:none}}
 @media(min-width:761px){#menu,#end{left:5vw;transform:none;bottom:auto;top:50%;translate:0 -50%}}
+@media(orientation:landscape) and (max-height:480px) and (max-width:760px){#menu,#end{left:12px;transform:none;width:min(380px,58%)}}
 @media(max-width:700px){#task{top:132px}#say{top:27%}}
 @media(max-height:480px){.card{padding:14px 20px;gap:8px;bottom:8px;max-height:calc(100% - 16px)}h1{font-size:32px}#big{font-size:90px;top:18%}#end{width:min(540px,calc(100% - 32px));gap:4px;padding:10px 18px}#end h2{font-size:24px}#e-time{font-size:30px}#e-list{grid-template-columns:1fr 1fr;column-gap:22px;gap:0 22px;font-size:14px}#medal{width:44px;height:44px;border-width:5px;top:10px}#end button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){#say.on{animation:none;opacity:1}}
@@ -45,7 +46,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #a9c6dd}button.go{bac
     <svg id="nav" viewBox="-14 -14 28 28" hidden><path d="M0-12 11 2H4V11H-4V2H-11Z" fill="#ffe14d" stroke="#12305c" stroke-width="2" stroke-linejoin="round"/></svg></div>
   <div id="touch" hidden><div id="pad"><div id="base"><div id="knob"></div></div></div><div id="btns"><button id="b-loop">Loop</button><button id="b-roll">Roll</button><button id="b-boost">Boost</button></div>
     <button id="b-pause" aria-label="Pause" style="pointer-events:auto"><svg viewBox="0 0 18 18" fill="currentColor"><rect x="2" y="1" width="5" height="16" rx="2"/><rect x="11" y="1" width="5" height="16" rx="2"/></svg></button></div>
-  <section id="menu" class="card"><h1>Toy air race</h1><p>Follow the golden balls through every gate. At a pink sign, loop or roll around the obstacle to fill half your boost. Fly fast and collect balls for points.</p>
+  <section id="menu" class="card"><h1>Toy air race</h1><div class="pick" role="group" aria-label="Choose your plane"><button id="plane-prev" aria-label="Previous plane">‹</button><b id="plane-name" aria-live="polite"></b><button id="plane-next" aria-label="Next plane">›</button></div><p>Follow the golden balls through every gate. At a pink sign, loop or roll around the obstacle to fill half your boost. Fly fast and collect balls for points.</p>
     <dl class="keys k"><dt>Arrows or WASD</dt><dd>Steer</dd><dt>Space</dt><dd>Boost</dd><dt>Q and E</dt><dd>Barrel roll left, right</dd><dt>F</dt><dd>Loop</dd><dt>R and P</dt><dd>Restart, pause</dd></dl>
     <p class="t">Steer with your left thumb. Hold Boost for speed. Loop and Roll light up when it's time.</p>
     <div class="opts"><label><input type="checkbox" id="invert">Push up to dive</label><label><input type="checkbox" id="sound">Sound</label></div>

@@ -33,7 +33,6 @@ The autopilot flies the whole course and checks penalties, the trick lock and pr
 ## Not done yet
 
 - Never tested on a real phone: frame rate, steering feel and the timing of the Loop and Roll prompts are unknown.
-- Choosing between the seven planes (the game only loads the Spitfire)
 - More courses
 - Ghost replay of the best run
 - Smaller model files (meshopt compression), lighter versions for distant planes

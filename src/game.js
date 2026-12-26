@@ -30,11 +30,26 @@ for (let i = 0; i < 120; i++) confetti.m.setColorAt(i, new T.Color(CREAM));
 const shadow = new T.Mesh(new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: 0x06335c, transparent: true, opacity: .32, depthWrite: false})); S.add(shadow);
 function fit() { const w = $('stage').clientWidth, h = $('stage').clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 74 : 58; frameMenu(); }
 // on the menu and result screens, slide the view so the plane sits beside the card
-function frameMenu() { const w = $('stage').clientWidth, h = $('stage').clientHeight; if (mode != 'menu' && mode != 'end') cam.clearViewOffset(); else if (w > 760) cam.setViewOffset(w, h, -w * .2, 0, w, h); else cam.setViewOffset(w, h, 0, h * .31, w, h); cam.updateProjectionMatrix(); }
+function frameMenu() { const w = $('stage').clientWidth, h = $('stage').clientHeight; if (mode != 'menu' && mode != 'end') cam.clearViewOffset(); else if (w > 760 || (w > h && h <= 480)) cam.setViewOffset(w, h, -w * (w > 760 ? .2 : .3), 0, w, h); else cam.setViewOffset(w, h, 0, h * .43, w, h); cam.updateProjectionMatrix(); }
 const ro = new ResizeObserver(fit); ro.observe($('stage'));
 
-const gltf = await new GLTFLoader().loadAsync('planes/models/toy-spitfire.glb', e => { $('load').textContent = `Loading the plane… ${Math.round(e.loaded / 1024)} KB`; });
-const P = new Plane(gltf); S.add(P.obj);
+// ---- the planes. They look different and fly the same.
+const PLANES = [['toy-spitfire', 'Spitfire'], ['toy-p51b-mustang', 'P-51B Mustang'], ['toy-whirlwind', 'Whirlwind'], ['toy-re2000-j20', 'Re.2000 / J 20'], ['toy-me309', 'Me 309'], ['toy-me163s', 'Me 163 S Habicht'], ['toy-plane', 'Airliner']];
+const models = {}, loader = new GLTFLoader();
+const load = id => models[id] ??= loader.loadAsync(`planes/models/${id}.glb`, e => { $('load').textContent = `Loading the plane… ${Math.round(e.loaded / 1024)} KB`; }).catch(e => { delete models[id]; throw e; });
+let chosen = Math.max(0, PLANES.findIndex(p => p[0] == localStorage.getItem('tar-plane'))), shownPlane = chosen;
+$('plane-name').textContent = PLANES[chosen][1];
+const P = new Plane(await load(PLANES[chosen][0])); S.add(P.obj);
+async function choose(step) {
+  const i = chosen = (chosen + step + PLANES.length) % PLANES.length, [id, name] = PLANES[i];
+  $('plane-name').textContent = name; $('play').disabled = $('learn').disabled = true; $('load').hidden = false; $('load').textContent = 'Loading the plane…';
+  try {
+    const gltf = await load(id); if (i != chosen) return; // another one was picked meanwhile
+    P.setModel(gltf); shownPlane = i; localStorage.setItem('tar-plane', id); $('load').hidden = true;
+  } catch { if (i != chosen) return; chosen = shownPlane; $('plane-name').textContent = PLANES[chosen][1]; $('load').textContent = `The ${name} could not be loaded. Try again.`; }
+  $('play').disabled = $('learn').disabled = false;
+}
+$('plane-prev').addEventListener('click', () => choose(-1)); $('plane-next').addEventListener('click', () => choose(1));
 
 // ---- input state
 fit(); const keys = new Set(), stick = {id: null, x: 0, y: 0, ox: 0, oy: 0}; let boostHeld = false;

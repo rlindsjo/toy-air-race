@@ -13,9 +13,14 @@ class Spring { constructor(k, c) { this.k = k; this.c = c; this.x = 0; this.v = 
 
 export class Plane {
   constructor(gltf) {
-    this.obj = new T.Group(); this.model = gltf.scene; this.obj.add(this.model); this.bone = {}; this.skins = [];
+    this.obj = new T.Group(); this.setModel(gltf); this.reset(0, 8, 0, 0);
+  }
+  /** Swaps the airframe. All planes share bone and blend shape names. */
+  setModel(gltf) {
+    if (this.model) this.obj.remove(this.model);
+    this.model = gltf.scene; this.obj.add(this.model); this.bone = {}; this.skins = [];
     this.model.traverse(o => { if (o.isBone) this.bone[o.name] = o; if (o.isSkinnedMesh) { o.frustumCulled = false; this.skins.push(o); } });
-    this.props = Object.keys(this.bone).filter(n => /^(prop|fan)/.test(n)); this.spin = 0; this.reset(0, 8, 0, 0);
+    this.props = Object.keys(this.bone).filter(n => /^(prop|fan)/.test(n)); this.spin = 0;
   }
   reset(x, y, z, h) {
     Object.assign(this, {x, y, z, h, pitch: 0, bank: 0, yawRate: 0, speed: TUNE.cruise, trick: null, stun: 0, zip: 0, extraRoll: 0, extraPitch: 0, sx: 0, sy: 0});

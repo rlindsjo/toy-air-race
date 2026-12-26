@@ -65,6 +65,17 @@ try {
   check('missing a ball ends the streak', s.had == 5 && s.now == 0 && s.missed, JSON.stringify(s));
   check('no script errors on desktop', !errors.length, errors.join('; '));
 
+  const names = [];
+  for (let i = 0; i < 7; i++) {
+    await page.evaluate(() => { __g.start(false); document.getElementById('to-menu').click(); });
+    await page.click('#plane-next'); await page.waitForFunction(() => !document.getElementById('play').disabled, null, {timeout: 60000});
+    names.push(await page.evaluate(() => { for (let k = 0; k < 200; k++) __g.step(1 / 90); __g.draw(); return document.getElementById('plane-name').textContent; }));
+  }
+  check('all seven planes can be chosen and flown', new Set(names).size == 7 && !errors.length, names.join(', ') + errors.join('; '));
+  await page.click('#plane-next'); await page.waitForFunction(() => !document.getElementById('play').disabled);
+  await page.reload(); await page.waitForFunction(() => window.__g, null, {timeout: 60000});
+  s = await page.textContent('#plane-name'); check('the chosen plane is remembered', s == 'P-51B Mustang', s);
+
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
   await m.tap('#learn');
   s = await m.evaluate(() => { const g = __g; const goTo = () => { for (let k = 0; !(g.gates[g.s.next]?.t == 'loop' && g.zone() == 'early') && k < 12000; k++) g.step(1 / 90, true); g.step(1 / 90); };
