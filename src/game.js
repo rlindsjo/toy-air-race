@@ -5,9 +5,9 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {TRACKS, track} from './data/tracks/index.js';
 import {PLANES} from './data/planes.js';
 import {layout} from './core/course.js';
-import {POLE} from './data/items.js';
 import * as rules from './core/rules.js';
 import {Balls} from './core/balls.js';
+import {pilot} from './core/pilot.js';
 import {ground} from './core/islands.js';
 import {SCORING} from './data/scoring.js';
 import {buildWorld, Bits} from './view/world.js';
@@ -16,7 +16,7 @@ import {Flight} from './core/flight.js';
 import {PlaneView} from './view/plane.js';
 import {TUNE, BOOST} from './data/physics.js';
 import {startSound, engine, sfx, setMuted, muted} from './view/sound.js';
-const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const COST = SCORING.penalty, FILL = BOOST.fill;
 const store = {get(k, d) { try { return JSON.parse(localStorage.getItem('tar-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('tar-' + k, JSON.stringify(v)); } catch {} }};
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -130,20 +130,13 @@ function rescue() { // strayed far away: back on the line, facing the next gate
   P.reset(g.x - g.fx * 60, g.aimY, g.z - g.fz * 60, g.h); fine(COST.miss, 'Back on course'); snap();
 }
 
-// ---- autopilot: flies behind the menu, and tests that the course can be flown
-export function pilot(follow = true) { // follow: take the swirls, not the straight way
-  const g = gates[Math.min(next, gates.length - 1)], off = g.aimR, lead = clamp(-local(g).f * .35, 0, 26) + (g.t == 'roll' ? POLE / 2 : 0); let tx = g.x + g.rx * off - g.fx * lead, tz = g.z + g.rz * off - g.fz * lead;
-  const ball = follow && g.swirl && line.dots.find(q => q.swirl && q.i == g.i && (q.x - g.x) * g.fx + (q.z - g.z) * g.fz > local(g).f + 9);
-  if (ball) [tx, tz] = [ball.x, ball.z];
-  const d = Math.hypot(tx - P.x, tz - P.z), turn = wrap(Math.atan2(tx - P.x, tz - P.z) - P.h);
-  return {x: clamp(-turn * 2.6, -1, 1), y: clamp(Math.atan2(g.aimY - P.y, Math.max(d, 9)) / TUNE.climb * 1.5, -1, 1), b: false, trick: zone(g) == 'now' ? g.trick : ''};
-}
 function input() {
   const k = (...a) => a.some(c => keys.has(c)) ? 1 : 0; let x = k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA') + stick.x, y = k('ArrowUp', 'KeyW') - k('ArrowDown', 'KeyS') + stick.y;
-  return {x: clamp(x, -1, 1), y: clamp(invert ? -y : y, -1, 1), b: boostHeld || !!k('Space', 'ShiftLeft', 'ShiftRight')};
+  return {x: clamp(x, -1, 1), y: clamp(invert ? -y : y, -1, 1), boost: boostHeld || !!k('Space', 'ShiftLeft', 'ShiftRight')};
 }
 
 // ---- one fixed step of the game
+const state = () => ({gates, next, flight: P, balls: line});
 const DT = 1 / 90, RUN_IN = 3; let puffT = 0; // RUN_IN: seconds of countdown
 function step(dt, ai) {
   if (mode == 'pause') return; clock0 += dt;
@@ -151,8 +144,8 @@ function step(dt, ai) {
   slow += ((!practice || mode != 'race' ? 1 : !queued && !ai && /early|now/.test(zone()) ? .3 : .8) - slow) * Math.min(1, dt * 8); dt *= slow;
   if (mode == 'count') { const b = Math.ceil(count); count -= dt; if (count <= 0) { mode = 'race'; $('big').textContent = ''; say('Go!', 'good'); sfx.beep(1); } else if (Math.ceil(count) != b) { $('big').textContent = Math.ceil(count); sfx.beep(0); } P.step(dt, 0, 0, false); plane.update(P, dt, false); line.step(P, next); world.line.update(dt, next, clock0); }
   else {
-    const flying = mode == 'race', c = flying && !ai ? input() : flying && ai == 'boost' ? {...pilot(), b: true} : mode == 'end' ? {x: .25, y: P.y < 16 ? .4 : 0, b: false} : pilot(ai != 'straight');
-    const boosting = flying && c.b && meter > 0; if (boosting) meter = Math.max(0, meter - BOOST.burn * dt);
+    const flying = mode == 'race', c = flying && !ai ? input() : flying && ai == 'boost' ? {...pilot(state()), boost: true} : mode == 'end' ? {x: .25, y: P.y < 16 ? .4 : 0} : pilot(state(), ai != 'straight');
+    const boosting = flying && c.boost && meter > 0; if (boosting) meter = Math.max(0, meter - BOOST.burn * dt);
     if (c.trick) { if (flying) trick(c.trick); else P.start(c.trick, c.trick == 'roll' ? -1 : 1, gates[next]); }
     if (flying) fire();
     const done = P.step(dt, c.x, c.y, boosting); plane.update(P, dt, boosting);
@@ -234,5 +227,5 @@ $('sound').checked = !store.get('mute', false); setMuted(!$('sound').checked); $
 function bestLine() { $('m-best').textContent = best === null ? `Gold: ${num(medals.gold)} points` : `Your best: ${num(best)}. Gold: ${num(medals.gold)} points`; }
 
 bestLine(); place(); $('load').hidden = true; $('play').disabled = $('learn').disabled = false; if (!trained) { $('learn').classList.add('go'); $('play').classList.remove('go'); } screen('menu');
-window.__g = {step, draw, start, P, plane, get gates() { return gates; }, zone, can, pilot, cam, trick, r, S, T, look, eye, get s() { return {mode, time, pen, next, meter, clean, tricks, balls, bonus, streak: line.streak, best}; }, set boost(v) { boostHeld = v; }};
+window.__g = {step, draw, start, P, plane, get gates() { return gates; }, zone, can, cam, trick, r, S, T, look, eye, get s() { return {mode, time, pen, next, meter, clean, tricks, balls, bonus, streak: line.streak, best}; }, set boost(v) { boostHeld = v; }};
 if (!window.__test) { let prev = performance.now(), acc = 0; r.setAnimationLoop(t => { acc += Math.min(.1, (t - prev) / 1000); prev = t; while (acc >= DT) { step(DT); acc -= DT; } engine(P.speed, mode == 'race' || mode == 'count'); draw(); }); }
