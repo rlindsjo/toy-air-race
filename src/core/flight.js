@@ -1,25 +1,16 @@
-// Flight and cartoon bending. Knows nothing about gates or scores.
-import * as T from 'three';
-import {ROLL_R} from './core/course.js';
-import {TUNE} from './data/physics.js';
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t);
-class Spring { constructor(k, c) { this.k = k; this.c = c; this.x = 0; this.v = 0; } to(t, dt) { this.v += (this.k * (t - this.x) - this.c * this.v) * dt; this.x += this.v * dt; return this.x; } }
+// How a plane moves. It has no looks: it notes what happened in `events`, for the drawing code to react to.
+import {ROLL_R} from './course.js';
+import {TUNE} from '../data/physics.js';
 
-export class Plane {
-  constructor(gltf) {
-    this.obj = new T.Group(); this.setModel(gltf); this.reset(0, 8, 0, 0);
-  }
-  /** Swaps the airframe. All planes share bone and blend shape names. */
-  setModel(gltf) {
-    if (this.model) this.obj.remove(this.model);
-    this.model = gltf.scene; this.obj.add(this.model); this.bone = {}; this.skins = [];
-    this.model.traverse(o => { if (o.isBone) this.bone[o.name] = o; if (o.isSkinnedMesh) { o.frustumCulled = false; this.skins.push(o); } });
-    this.props = Object.keys(this.bone).filter(n => /^(prop|fan)/.test(n)); this.spin = 0;
-  }
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t);
+// points on the airframe used for collisions: x to the left, y up, z forward
+const AIRFRAME = [[0, 0, 1.6], [0, 0, 0], [0, .2, -1.6], [2, 0, 0], [-2, 0, 0], [1, 0, 0], [-1, 0, 0]];
+
+export class Flight {
+  constructor() { this.events = []; this.reset(0, 8, 0, 0); }
   reset(x, y, z, h) {
     Object.assign(this, {x, y, z, h, pitch: 0, bank: 0, yawRate: 0, speed: TUNE.cruise, trick: null, stun: 0, zip: 0, extraRoll: 0, extraPitch: 0, sx: 0, sy: 0});
-    this.extraRoll = this.extraPitch = 0; this.obj.position.set(x, y, z); this.obj.rotation.set(0, h, 0, 'YXZ'); // show it right away, also before it moves
-    this.len = new Spring(130, 9); this.flat = new Spring(150, 10); this.flex = new Spring(110, 8); this.bend = new Spring(70, 10); this.nod = new Spring(70, 10);
+    this.events.push('reset');
   }
   /** kind: 'roll' or 'loop'. around: the trick gate to circle, if any. Returns false while another trick is running. */
   start(kind, dir = 1, around = null) {
@@ -28,10 +19,12 @@ export class Plane {
     if (kind == 'loop') { k.R = around ? clamp(around.y - this.y, 5.5, 10) : TUNE.loopR; k.a = 0; k.T = 9; } // a loop ends by angle, not by time
     else if (around) { // corkscrew: keep turning around the pole's axis
       const dx = this.x - around.x, dz = this.z - around.z, rt = dx * around.rx + dz * around.rz, up = this.y - around.y;
-      k.f = dx * around.fx + dz * around.fz; k.r0 = Math.hypot(rt, up); k.th = Math.atan2(up, rt); k.T = Math.max(.8, (17 - k.f) / this.speed); }  this.len.v += 5; return true;
+      k.f = dx * around.fx + dz * around.fz; k.r0 = Math.hypot(rt, up); k.th = Math.atan2(up, rt); k.T = Math.max(.8, (17 - k.f) / this.speed);
+    }
+    this.events.push('trick'); return true;
   }
-  bump() { this.stun = .5; this.zip = 0; this.speed *= .6; this.len.v -= 22; this.flex.v -= 9; if (this.trick) this.trick.clean = false; }
-  /** Returns the trick when it has just finished, otherwise null. */
+  bump() { this.stun = .5; this.zip = 0; this.speed *= .6; this.events.push('bump'); if (this.trick) this.trick.clean = false; }
+  /** Moves one time step. sx and sy are the steering, -1 to 1. Returns the trick when it has just finished, otherwise null. */
   step(dt, sx, sy, boosting) {
     let done = null; const loop = this.trick?.kind == 'loop', round = this.trick?.around && !loop;
     this.stun = Math.max(0, this.stun - dt);
@@ -58,25 +51,16 @@ export class Plane {
     const p = this.pitch + this.extraPitch, c = Math.cos(p), v = round && !done ? 0 : this.speed * dt;
     this.x += Math.sin(this.h) * c * v - Math.cos(this.h) * side; this.z += Math.cos(this.h) * c * v + Math.sin(this.h) * side;
     this.y = Math.max(1.4, this.y + Math.sin(p) * v);
-    this.obj.position.set(this.x, this.y, this.z);
-    this.obj.rotation.set(-p, this.h, this.bank + this.extraRoll, 'YXZ');
-    this.wobble(dt, boosting); return done;
+    return done;
   }
-  wobble(dt, boosting) {
-    const g = Math.abs(this.sx) * .16 + this.sy * .14 + (this.extraPitch ? .3 : 0) - (this.extraRoll ? .18 : 0);
-    const len = this.len.to((boosting ? .75 : 0) + (this.extraPitch ? .45 : 0) + (this.extraRoll ? .3 : 0), dt), flex = this.flex.to(g, dt);
-    const bend = this.bend.to(-this.sx * .28, dt), nod = this.nod.to(this.sy * .16 + (this.extraPitch ? .3 : 0), dt), B = this.bone;
-    this.spin -= dt * 34; for (const n of this.props) B[n].rotation.z = this.spin;
-    for (const [s, k] of [['L', 1], ['R', -1]]) {
-      for (let i = 1; i < 4; i++) B[`wing${i}_${s}`].rotation.z = clamp(flex, -.45, .45) * k * (1.1 - .1 * i);
-      if (B[`tailplane_${s}`]) B[`tailplane_${s}`].rotation.z = clamp(flex, -.4, .4) * k * .5;
-    }
-    B.body_front.rotation.set(-nod, bend, 0); B.body_rear.rotation.set(nod, -bend, 0);
-    const set = (n, v) => this.skins.forEach(m => m.morphTargetInfluences[m.morphTargetDictionary[n]] = clamp(v, 0, 1.15));
-    set('Stretch', len); set('Squash', -len); set('Flatten', this.flat.to(0, dt));
-  }
-  /** Points on the airframe used for collisions. */
+  /** Which way the airframe is turned: nose up or down, heading, and roll (applied in the order heading, pitch, roll). */
+  attitude() { return {x: -(this.pitch + this.extraPitch), y: this.h, z: this.bank + this.extraRoll}; }
+  /** Points on the airframe used for collisions, in the world. */
   points() {
-    this.obj.updateMatrix(); return [[0, 0, 1.6], [0, 0, 0], [0, .2, -1.6], [2, 0, 0], [-2, 0, 0], [1, 0, 0], [-1, 0, 0]].map(p => new T.Vector3(...p).applyMatrix4(this.obj.matrix));
+    const a = this.attitude(), cr = Math.cos(a.z), sr = Math.sin(a.z), cp = Math.cos(a.x), sp = Math.sin(a.x), ch = Math.cos(a.y), sh = Math.sin(a.y);
+    return AIRFRAME.map(([x, y, z]) => {
+      const u = x * cr - y * sr, v = x * sr + y * cr, up = v * cp - z * sp, fwd = v * sp + z * cp;
+      return {x: this.x + u * ch + fwd * sh, y: this.y + up, z: this.z - u * sh + fwd * ch};
+    });
   }
 }

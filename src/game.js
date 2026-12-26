@@ -9,7 +9,8 @@ import {Balls} from './core/balls.js';
 import {ground} from './core/islands.js';
 import {SCORING} from './data/scoring.js';
 import {buildWorld, Bits, RED, CREAM, YELLOW, GREEN, PINK} from './world.js';
-import {Plane} from './plane.js';
+import {Flight} from './core/flight.js';
+import {PlaneView} from './view/plane.js';
 import {TUNE, BOOST} from './data/physics.js';
 import {startSound, engine, sfx, setMuted, muted} from './sound.js';
 const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -44,13 +45,13 @@ const models = {}, loader = new GLTFLoader();
 const load = id => models[id] ??= loader.loadAsync(`planes/models/${id}.glb`, e => { $('load').textContent = `Loading the plane… ${Math.round(e.loaded / 1024)} KB`; }).catch(e => { delete models[id]; throw e; });
 let chosen = Math.max(0, PLANES.findIndex(p => p.id == localStorage.getItem('tar-plane'))), shownPlane = chosen;
 $('plane-name').textContent = PLANES[chosen].name;
-const P = new Plane(await load(PLANES[chosen].id)); S.add(P.obj);
+const P = new Flight(), plane = new PlaneView(await load(PLANES[chosen].id)); S.add(plane.obj);
 async function choose(step) {
   const i = chosen = (chosen + step + PLANES.length) % PLANES.length, {id, name} = PLANES[i];
   $('plane-name').textContent = name; $('play').disabled = $('learn').disabled = true; $('load').hidden = false; $('load').textContent = 'Loading the plane…';
   try {
     const gltf = await load(id); if (i != chosen) return; // another one was picked meanwhile
-    P.setModel(gltf); shownPlane = i; localStorage.setItem('tar-plane', id); $('load').hidden = true;
+    plane.setModel(gltf); shownPlane = i; localStorage.setItem('tar-plane', id); $('load').hidden = true;
   } catch { if (i != chosen) return; chosen = shownPlane; $('plane-name').textContent = PLANES[chosen].name; $('load').textContent = `The ${name} could not be loaded. Try again.`; }
   $('play').disabled = $('learn').disabled = false;
 }
@@ -160,13 +161,13 @@ function step(dt, ai) {
   if (mode == 'pause') return; clock0 += dt;
   // practice is flown a little slower, and time stretches at a sign until you press the button
   slow += ((!practice || mode != 'race' ? 1 : !queued && !ai && /early|now/.test(zone()) ? .3 : .8) - slow) * Math.min(1, dt * 8); dt *= slow;
-  if (mode == 'count') { const b = Math.ceil(count); count -= dt; if (count <= 0) { mode = 'race'; $('big').textContent = ''; say('Go!', 'good'); sfx.beep(1); } else if (Math.ceil(count) != b) { $('big').textContent = Math.ceil(count); sfx.beep(0); } P.step(dt, 0, 0, false); line.step(P, next); world.line.update(dt, next, clock0); }
+  if (mode == 'count') { const b = Math.ceil(count); count -= dt; if (count <= 0) { mode = 'race'; $('big').textContent = ''; say('Go!', 'good'); sfx.beep(1); } else if (Math.ceil(count) != b) { $('big').textContent = Math.ceil(count); sfx.beep(0); } P.step(dt, 0, 0, false); plane.update(P, dt, false); line.step(P, next); world.line.update(dt, next, clock0); }
   else {
     const flying = mode == 'race', c = flying && !ai ? input() : flying && ai == 'boost' ? {...pilot(), b: true} : mode == 'end' ? {x: .25, y: P.y < 16 ? .4 : 0, b: false} : pilot(ai != 'straight');
     const boosting = flying && c.b && meter > 0; if (boosting) meter = Math.max(0, meter - BOOST.burn * dt);
     if (c.trick) { if (flying) trick(c.trick); else P.start(c.trick, c.trick == 'roll' ? -1 : 1, gates[next]); }
     if (flying) fire();
-    const done = P.step(dt, c.x, c.y, boosting);
+    const done = P.step(dt, c.x, c.y, boosting); plane.update(P, dt, boosting);
     if (flying) {
       time += dt; combo = Math.max(0, combo - dt); const got = line.step(P, next, P.trick ?? done); world.line.update(dt, next, clock0); if (got.n) { balls += got.n; meter = Math.min(1, meter + got.n * FILL.ball); P.zip = Math.min(TUNE.zipMax, P.zip + got.swirl * TUNE.zip); sfx.ball(); }
       if (got.bonus) { bonus += got.bonus; combo = 1.5; if (!practice) sfx.beep(1); }
@@ -185,7 +186,7 @@ function goal() {
   const q = hold ? {x: hold.x, y: hold.y + 8, z: hold.z} : rd ? {x: rd.x + rd.fx * P.trick.f, y: rd.y + 1, z: rd.z + rd.fz * P.trick.f} : P, back = (hold ? 31 : rd ? 16 : 10.5 + (P.speed - TUNE.cruise) * .12) * p, up = hold ? 1 : rd ? 5 : 3.6;
   E.set(q.x - Math.sin(P.h) * back, Math.max(2.2, q.y + up - P.pitch * 3), q.z - Math.cos(P.h) * back); L.set(q.x + Math.sin(P.h) * 9, q.y + 1.1 + P.pitch * 5, q.z + Math.cos(P.h) * 9);
 }
-function snap() { hold = null; goal(); eye.copy(E); look.copy(L); }
+function snap() { plane.sync(P); hold = null; goal(); eye.copy(E); look.copy(L); }
 function follow(dt) {
   goal(); const a = 1 - Math.exp(-dt * (hold ? 4 : 8)); eye.addScaledVector(L.clone().sub(look), 0).lerp(E, a); look.lerp(L, 1 - Math.exp(-dt * (hold ? 5 : 11)));
   roll += ((still || P.trick ? 0 : P.sx * .13) - roll) * Math.min(1, dt * 5);
@@ -246,5 +247,5 @@ $('sound').checked = !store.get('mute', false); setMuted(!$('sound').checked); $
 function bestLine() { $('m-best').textContent = best === null ? `Gold: ${num(medals.gold)} points` : `Your best: ${num(best)}. Gold: ${num(medals.gold)} points`; }
 
 bestLine(); place(); $('load').hidden = true; $('play').disabled = $('learn').disabled = false; if (!trained) { $('learn').classList.add('go'); $('play').classList.remove('go'); } screen('menu');
-window.__g = {step, draw, start, P, get gates() { return gates; }, zone, can, pilot, cam, trick, r, S, T, look, eye, get s() { return {mode, time, pen, next, meter, clean, tricks, balls, bonus, streak: line.streak, best}; }, set boost(v) { boostHeld = v; }};
+window.__g = {step, draw, start, P, plane, get gates() { return gates; }, zone, can, pilot, cam, trick, r, S, T, look, eye, get s() { return {mode, time, pen, next, meter, clean, tricks, balls, bonus, streak: line.streak, best}; }, set boost(v) { boostHeld = v; }};
 if (!window.__test) { let prev = performance.now(), acc = 0; r.setAnimationLoop(t => { acc += Math.min(.1, (t - prev) / 1000); prev = t; while (acc >= DT) { step(DT); acc -= DT; } engine(P.speed, mode == 'race' || mode == 'count'); draw(); }); }

@@ -18,7 +18,7 @@ A short browser air race: a cartoon toy Spitfire flies a timed course of pylons,
 - Axes: +Y up, +Z forward, +X is the plane's left. Heading 0 looks along +Z, and turning right lowers the heading.
 - The game runs in fixed steps of 1/90 s: `step(dt)` changes state, `draw()` only renders.
 - Pink always means "do a trick here". Green bar: over. Red bar: under.
-- Planes share bone, blend shape and animation names (see `planes/README.md`). `src/plane.js` bends the bones itself and does not play the baked animations. The Me 163 S has no tailplane bones, so check before using them.
+- Planes share bone, blend shape and animation names (see `planes/README.md`). `src/view/plane.js` bends the bones itself and does not play the baked animations. The Me 163 S has no tailplane bones, so check before using them.
 - The guide line and the autopilot both come from the course list. A new gate type needs `layout` and `racingLine` in `src/course.js`, `buildGate` in `src/world.js`, and `judge`, `why` and `TASK` in `src/game.js`.
 - After changing the course, reset the saved best time by renaming the `best-score` key in `src/game.js`, and set new medal scores from the autopilot runs.
 - It has to work with touch on a phone, upright and sideways, as well as with a keyboard.

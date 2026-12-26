@@ -75,7 +75,7 @@ try {
   const changed = differences(JSON.parse(await readFile(golden)), flown);
   check('flies exactly as recorded', !changed, changed);
 
-  s = await page.evaluate(() => { const g = __g, q = g.P.obj.rotation; g.start(false); for (let i = 0; i < 90 * 14; i++) g.step(1 / 90, true); const before = q.y; g.start(false); g.step(1 / 90); return {before: +before.toFixed(2), x: q.x, y: q.y, z: q.z}; });
+  s = await page.evaluate(() => { const g = __g, q = g.plane.obj.rotation; g.start(false); for (let i = 0; i < 90 * 14; i++) g.step(1 / 90, true); const before = q.y; g.start(false); g.step(1 / 90); return {before: +before.toFixed(2), x: q.x, y: q.y, z: q.z}; });
   check('the plane faces the first gate during the countdown', Math.abs(s.before) > .2 && !s.x && !s.y && !s.z, JSON.stringify(s));
 
   s = await page.evaluate(() => { const g = __g; g.start(false); const from = g.P.z; g.step(1 / 90); const moving = g.P.z > from; while (g.s.mode == 'count') g.step(1 / 90); return {from, moving, at: +g.P.z.toFixed(1), x: g.P.x, time: g.s.time}; });
