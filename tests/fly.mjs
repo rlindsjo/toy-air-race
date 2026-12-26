@@ -128,11 +128,11 @@ try {
   });
   check('it can be added to the Home Screen', s.start == './' && !s.missing, JSON.stringify(s));
 
-  const hint = async standalone => { const p = await (await browser.newContext({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true})).newPage();
-    await p.addInitScript(v => { window.__test = 1; if (v !== null) Object.defineProperty(navigator, 'standalone', {get: () => v}); }, standalone);
-    await p.goto(url); await p.waitForFunction(() => window.__g, null, {timeout: 60000}); if (standalone === false) await p.screenshot({path: shots + 'iphone-menu.png'}); return p.isVisible('#m-install'); };
-  s = {safari: await hint(false), installed: await hint(true), other: await hint(null)};
-  check('only iPhone Safari is told about the Home Screen', s.safari && !s.installed && !s.other, JSON.stringify(s));
+  const hint = async (standalone, app = false) => { const p = await (await browser.newContext({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true})).newPage();
+    await p.addInitScript(([v, app]) => { window.__test = 1; if (app) window.Capacitor = {}; if (v !== null) Object.defineProperty(navigator, 'standalone', {get: () => v}); }, [standalone, app]);
+    await p.goto(url); await p.waitForFunction(() => window.__g, null, {timeout: 60000}); if (standalone === false && !app) await p.screenshot({path: shots + 'iphone-menu.png'}); return p.isVisible('#m-install'); };
+  s = {safari: await hint(false), installed: await hint(true), other: await hint(null), app: await hint(false, true)};
+  check('only iPhone Safari is told about the Home Screen', s.safari && !s.installed && !s.other && !s.app, JSON.stringify(s));
 
   const mine = await (await browser.newContext()).newPage();
   await mine.addInitScript(() => { window.__test = 1; localStorage.setItem('tar-draft', JSON.stringify({id: 'draft', kind: 'race', name: 'My draft', medals: {gold: 3, silver: 2, bronze: 1}, gates: [{t: 'gate', d: 110, a: 0}, {t: 'finish', d: 90, a: 10, via: [[.5, 6, 0]]}]})); });

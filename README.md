@@ -38,6 +38,15 @@ Then open http://localhost:8000/tools/editor/. It needs no Node.
 
 The editor keeps your work in the browser, but only the downloaded file is safe. It is not deployed by `deploy.sh`.
 
+## iPhone app
+
+The app is this same game inside [Capacitor](https://capacitorjs.com). It needs Xcode 26 or later and iOS 16.4 or later on the phone.
+
+    npm install       # first time only, in the project folder
+    npm run ios       # copies the game into ios/ and opens it in Xcode
+
+In Xcode, pick your iPhone and press Run. The first time, choose your Apple ID as the team (target App, Signing & Capabilities), and turn on Developer Mode on the phone. With a free Apple ID the app stops opening after 7 days; run it again from Xcode. Run `npm run ios` again after every change to the game.
+
 ## Adding and changing things
 
 The races, easiest first: Lagoon cruise, Harbour hop, Island race, Slalom sprint and Quick hands (the order in `src/data/tracks/index.js`).

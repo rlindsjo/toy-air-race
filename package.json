@@ -1,1 +1,15 @@
-{"private": true, "type": "module"}
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/ios": "^8.7.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2"
+  },
+  "scripts": {
+    "app": "rm -rf www && tools/stage.sh www && cap sync ios",
+    "ios": "npm run app && cap open ios"
+  }
+}

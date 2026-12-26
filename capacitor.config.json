@@ -1,0 +1,7 @@
+{
+  "appId": "net.tilialacus.toyairrace",
+  "appName": "Air race",
+  "webDir": "www",
+  "backgroundColor": "#8fd4fa",
+  "ios": {"scrollEnabled": false}
+}

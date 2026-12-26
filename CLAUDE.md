@@ -10,7 +10,7 @@ A short browser air race: a cartoon toy Spitfire flies a timed course of pylons,
 - **It must be obvious how to fly each gate correctly.** The first version was unclear, which is why the golden line, the prompt at the top, explained mistakes and the practice flight exist. Any new obstacle needs all four.
 - **Inspired by air racing, not a copy.** No Red Bull name, logo, gate designs or other real race branding.
 - **The two German planes carry invented toy roundels.** Keep real wartime markings off them.
-- **Browser first, phone app later.** The plan is to wrap this same code with Capacitor, not to write a second game.
+- **Browser first, phone app later.** The plan is to wrap this same code with Capacitor, not to write a second game. The iPhone project is in `ios/`; `npm run app` copies the game into it. The game must still run in a browser with no build step.
 
 ## Technical notes
 
