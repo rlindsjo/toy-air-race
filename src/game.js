@@ -6,6 +6,7 @@ import {TRACKS, track} from './data/tracks/index.js';
 import {PLANES} from './data/planes.js';
 import {layout, RING_R, HALF, PYLON_H, POLE} from './core/course.js';
 import {Balls} from './core/balls.js';
+import {ground} from './core/islands.js';
 import {SCORING} from './data/scoring.js';
 import {buildWorld, Bits, RED, CREAM, YELLOW, GREEN, PINK} from './world.js';
 import {Plane} from './plane.js';
@@ -193,7 +194,7 @@ const v3 = new T.Vector3();
 function draw() {
   cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(look); cam.rotateZ(-roll);
   const f = (cam.aspect < 1 ? 74 : 58) + (P.speed - TUNE.cruise) * .5; if (Math.abs(f - cam.fov) > .05) { cam.fov = f; cam.updateProjectionMatrix(); }
-  let floor = 0; for (const q of world.islands) { const d = Math.hypot(P.x - q.x, P.z - q.z); if (d < q.r) floor = q.h * Math.sqrt(1 - (d / q.r) ** 2); }
+  const floor = ground(world.islands, P.x, P.z);
   shadow.position.set(P.x, floor + .12, P.z); shadow.rotation.y = P.h; const s = 1 + P.y * .025; shadow.scale.set(1.9 * s, 1, 1.7 * s); shadow.material.opacity = clamp(.4 - P.y * .008, .08, .4);
   const g = gates[Math.min(next, gates.length - 1)]; world.marker.visible = mode != 'end' && !g.trick; for (const q of gates) if (q.sign) q.sign.visible = P.trick?.around != q;
   world.marker.position.set(g.x, (g.t == 'ring' ? g.y + RING_R : g.t == 'loop' ? g.y + 4 : g.t == 'roll' ? g.y + 14 : g.bar && g.t == 'under' ? g.y + 8 : PYLON_H + (g.t == 'finish' ? 2.5 : 0)) + 3 + Math.sin(clock0 * 5) * .5, g.z); world.marker.rotation.y += .04;

@@ -1,9 +1,10 @@
 // Everything you see except the plane: sea, islands, clouds, gates, smoke and confetti.
 import * as T from 'three';
 import {RING_R, HALF, PYLON_H, POLE, ROLL_R} from './core/course.js';
+import {random} from './core/random.js';
+import {SEED, placeIslands, middle, reach} from './core/islands.js';
 export const RED = 0xe8402f, CREAM = 0xfff6e6, YELLOW = 0xffb71f, NAVY = 0x17408f, GREEN = 0x37b26b, PINK = 0xe23f97; // pink always means: do a trick here
 const toy = (o = {}) => new T.MeshStandardMaterial({roughness: .38, ...o});
-let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
 
 /** Paints whole faces, so stripes stay crisp without textures. */
 function paint(geo, pick) {
@@ -77,25 +78,22 @@ function buildGate(g) {
 }
 
 export function buildWorld(gates, balls) {
-  seed = 7; const sea = 0x2aa6dc, scene = new T.Group();
-  const mid = gates.reduce((a, g) => [a[0] + g.x / gates.length, a[1] + g.z / gates.length], [0, 0]);
+  let rnd = random(SEED); const sea = 0x2aa6dc, scene = new T.Group();
+  const mid = middle(gates);
   const water = new T.Mesh(new T.CircleGeometry(1500, 48).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({color: sea, roughness: .55})); water.position.set(mid[0], 0, mid[1]); scene.add(water);
   // little wave crests give the sea a sense of speed
   const M4 = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), Sc = new T.Vector3();
-  const near = (x, z) => { let d = Math.min(...[0, 30, 60, 90, 120].map(back => Math.hypot(x, z + back))); gates.forEach((g, i) => { const p = gates[i - 1] || {x: 0, z: 0}; for (let k = 0; k <= 4; k++) d = Math.min(d, Math.hypot(x - p.x - (g.x - p.x) * k / 4, z - p.z - (g.z - p.z) * k / 4)); }); return d; };
-  const span = Math.max(...gates.map(g => Math.hypot(g.x - mid[0], g.z - mid[1]))) + 170;
+  const span = reach(gates, mid);
   const waves = new T.InstancedMesh(new T.CapsuleGeometry(.16, 2.6, 3, 6).rotateZ(Math.PI / 2), new T.MeshBasicMaterial({color: 0xd8f3ff}), 900);
   for (let i = 0; i < 900; i++) { const a = rnd(0, 6.28), r = span * Math.sqrt(rnd()); waves.setMatrixAt(i, M4.compose(V.set(mid[0] + r * Math.cos(a), .03, mid[1] + r * Math.sin(a)), Q.identity(), Sc.set(rnd(.6, 1.8), .4, 1))); }
   waves.frustumCulled = false; scene.add(waves);
-  // islands: a sand rim and a green hill, with round trees. They stay clear of the racing line.
-  const islands = [], ball = new T.SphereGeometry(1, 28, 14), sand = toy({color: 0xffdf9e, roughness: .8}), grass = [0x5cc46a, 0x43b36a, 0x86cf5a].map(color => toy({color, roughness: .75}));
-  for (let n = 0; n < 500 && islands.length < 24; n++) {
-    const a = rnd(0, 6.28), d = span * Math.sqrt(rnd()), x = mid[0] + d * Math.cos(a), z = mid[1] + d * Math.sin(a), r = rnd(13, 34), h = r * rnd(.35, .8);
-    if (near(x, z) < r + 26 || islands.some(q => Math.hypot(q.x - x, q.z - z) < q.r + r + 10)) continue;
-    islands.push({x, z, r, h});
+  // islands: a sand rim and a green hill, with round trees
+  const placed = placeIslands(gates), islands = placed.islands; rnd = placed.rnd;
+  const ball = new T.SphereGeometry(1, 28, 14), sand = toy({color: 0xffdf9e, roughness: .8}), grass = [0x5cc46a, 0x43b36a, 0x86cf5a].map(color => toy({color, roughness: .75}));
+  islands.forEach(({x, z, r, h}, i) => {
     const s = new T.Mesh(ball, sand); s.position.set(x, 0, z); s.scale.set(r * 1.25, 1.1, r * 1.25);
-    const g = new T.Mesh(ball, grass[islands.length % 3]); g.position.set(x, 0, z); g.scale.set(r, h, r); scene.add(s, g);
-  }
+    const g = new T.Mesh(ball, grass[(i + 1) % 3]); g.position.set(x, 0, z); g.scale.set(r, h, r); scene.add(s, g);
+  });
   const trees = new T.InstancedMesh(new T.SphereGeometry(1, 12, 9), toy({color: 0x2d9150, roughness: .7}), islands.length * 9);
   islands.forEach((q, i) => { for (let k = 0; k < 9; k++) { const a = rnd(0, 6.28), f = rnd(.1, .8), s = rnd(1.2, 2.6);
     trees.setMatrixAt(i * 9 + k, M4.compose(V.set(q.x + q.r * f * Math.cos(a), q.h * Math.sqrt(1 - f * f) + s * .7, q.z + q.r * f * Math.sin(a)), Q.identity(), Sc.set(s, s * 1.35, s))); } });
