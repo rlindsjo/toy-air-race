@@ -21,6 +21,12 @@ The game is only static files, so any web server can host it. From this folder:
 - The server must send `.js` files as `text/javascript`, which nearly all do. Players' browsers also fetch three.js from jsDelivr and the font from Google Fonts.
 - To update, run it again. If browsers keep showing the old version, have the server send `Cache-Control: no-cache`.
 
+## Try a track without graphics
+
+    node tools/fly.js          # every track, or give a track's id
+
+The autopilot flies it and reports the time, points, balls and any gate it could not fly.
+
 ## Where things are
 
 - `src/data/tracks/`: one file per track, listing its gates and medal scores. The guide line follows your changes by itself.
