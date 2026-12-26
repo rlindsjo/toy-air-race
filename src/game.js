@@ -74,7 +74,7 @@ function finish() {
   screen('end'); $('again').focus();
 }
 function burst(x, y, z, n = 26) { const c = [RED, YELLOW, CREAM, GREEN, 0x3f7be8], q = P.speed * 1.05; for (let i = 0; i < n; i++) confetti.add(x, y, z, Math.sin(P.h) * q + (Math.random() - .5) * 16, Math.random() * 11, Math.cos(P.h) * q + (Math.random() - .5) * 16, .9 + Math.random() * .6, .6 + Math.random() * .5, c[i % 5]); }
-// ---- tricks. One per gate: after a trick both buttons stay locked until you clear another gate.
+// ---- tricks. One per gate: after a trick the trick button stays locked until you clear another gate.
 // At a loop or roll sign you can press early, and the trick starts by itself at the right spot.
 function zone(g = gates[next]) { // where the plane is relative to a trick obstacle
   if (!g?.trick || P.trick) return ''; const q = local(g), from = g.t == 'loop' ? -2 : -POLE / 2 - 1, to = g.t == 'loop' ? 5 : -POLE / 2 + 9;
@@ -199,19 +199,27 @@ function draw() {
 const TASK = {gate: 'Between the pylons', finish: 'Through the finish', ring: 'Through the ring', over: 'Over the green bar', under: 'Under the red bar', right: 'Pass on the right', left: 'Pass on the left', loop: 'Fly under the bar, then loop', roll: 'Fly beside the pole, then roll'};
 const coarse = matchMedia('(any-pointer:coarse)').matches; let shown = '';
 function hud() {
-  const g = gates[Math.min(next, gates.length - 1)], z = zone(g), hot = !!g.trick && !queued && /early|now/.test(z), key = g.trick == 'loop' ? ['Tap Loop now!', 'Press F now!'] : ['Tap Roll now!', 'Press E now!'];
+  const g = gates[Math.min(next, gates.length - 1)], z = zone(g), hot = !!g.trick && !queued && /early|now/.test(z), key = g.trick == 'loop' ? ['Tap Loop now!', 'Press F now!'] : ['Tap Roll now!', 'Press F now!'];
   const text = P.trick?.around ? 'Hold on!' : queued ? 'Ready…' : hot ? key[coarse ? 0 : 1] : z == 'off' ? g.t == 'loop' ? 'Lower! Get under the bar' : 'Closer to the pole' : TASK[g.t];
   if (text != shown) { shown = $('task').textContent = text; } $('task').className = hot || queued || P.trick?.around ? 'hot' : '';
-  for (const k of ['loop', 'roll']) { const b = $('b-' + k); b.classList.toggle('off', !can(k)); b.classList.toggle('hot', hot && g.trick == k); }
+  const b = $('b-trick'), label = hot ? g.trick == 'loop' ? 'Loop' : 'Roll' : 'Trick'; if (b.textContent != label) b.textContent = label; // at a sign it names the trick
+  b.classList.toggle('off', !can('loop') && !can('roll')); b.classList.toggle('hot', hot);
   $('time').textContent = practice ? 'Practice' : fmt(time); $('pen').textContent = pen ? `+${pen} s` : ''; $('score').textContent = practice ? '' : `${num(points())} pts\n${combo ? `${STREAK} in a row! +${STREAK_POINTS}` : `Streak ${world.line.streak % STREAK}/${STREAK}`}`; $('gate').textContent = `Gate ${Math.min(next + 1, gates.length)} of ${gates.length}`; $('fill').style.width = meter * 100 + '%';
 }
 
 // ---- controls
+// The one trick key. At a sign it does that sign's trick. Elsewhere the held arrow picks: up loops, left or right rolls.
+function trickKey() {
+  const g = gates[next], held = (...a) => a.some(c => keys.has(c));
+  if (g?.trick) return trick(g.trick);
+  const dir = held('ArrowRight', 'KeyD') - held('ArrowLeft', 'KeyA');
+  if (held('ArrowUp', 'KeyW')) trick('loop'); else if (dir) trick('roll', dir); else if (mode == 'race') say('Hold an arrow too', 'note');
+}
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; const racing = mode == 'race' || mode == 'count';
   if (racing && /^(Arrow|Space)/.test(e.code)) e.preventDefault();
   if (e.repeat) return; if (racing) keys.add(e.code);
-  if (e.code == 'KeyQ') trick('roll', -1); else if (e.code == 'KeyE') trick('roll', 1); else if (e.code == 'KeyF') trick('loop');
+  if (e.code == 'KeyF') trickKey();
   else if (e.code == 'KeyR' && mode != 'menu') start(); else if (e.code == 'Escape' || e.code == 'KeyP') pause(mode != 'pause');
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { release(); pause(true); }); document.addEventListener('visibilitychange', () => document.hidden && pause(true));
@@ -220,7 +228,9 @@ pad.addEventListener('pointerdown', e => { if (stick.id !== null) return; pad.se
 pad.addEventListener('pointermove', e => { if (e.pointerId != stick.id) return; let x = e.clientX - stick.ox, y = e.clientY - stick.oy; const d = Math.hypot(x, y), m = d > R ? R / d : 1; x *= m; y *= m; $('knob').style.transform = `translate(${x}px,${y}px)`; const curve = v => Math.sign(v) * Math.abs(v) ** 1.3; stick.x = curve(x / R); stick.y = -curve(y / R); });
 const lift = e => { if (e.pointerId != stick.id) return; stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; const q = $('base'); q.classList.remove('on'); q.style.left = q.style.top = ''; }; pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
 const hold2 = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on(); }); if (off) for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, off); };
-hold2('b-boost', () => boostHeld = true, () => boostHeld = false); hold2('b-roll', () => trick('roll', input().x < -.3 ? -1 : input().x > .3 ? 1 : 0)); hold2('b-loop', () => trick('loop'));
+hold2('b-boost', () => boostHeld = true, () => boostHeld = false); // The one trick button. At a sign it does that sign's trick. Elsewhere it rolls (the way the stick leans), or loops with the stick up.
+hold2('b-trick', () => { const g = gates[next]; if (g?.trick) return trick(g.trick);
+  if (stick.y > .5 && stick.y > Math.abs(stick.x)) trick('loop'); else trick('roll', stick.x < -.3 ? -1 : stick.x > .3 ? 1 : 0); });
 document.addEventListener('contextmenu', e => { if (e.target.closest('#touch')) e.preventDefault(); });
 for (const [id, p] of [['play', false], ['learn', true], ['again', false], ['restart', undefined]]) $(id).addEventListener('click', e => { e.currentTarget.blur(); start(p); });
 $('b-pause').addEventListener('click', () => pause(true)); $('go-on').addEventListener('click', () => pause(false)); $('to-menu').addEventListener('click', menu); $('e-menu').addEventListener('click', menu);

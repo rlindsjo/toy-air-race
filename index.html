@@ -31,7 +31,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #a9c6dd}button.go{bac
 #touch{position:absolute;inset:0;pointer-events:none}#pad{position:absolute;left:0;bottom:0;width:56%;height:64%;pointer-events:auto;touch-action:none}
 #base{position:absolute;left:96px;top:calc(100% - 104px);width:128px;height:128px;margin:-64px;border-radius:50%;background:#ffffff38;border:3px solid #ffffff90}#base.on{background:#ffffff55}#knob{position:absolute;inset:32px;border-radius:50%;background:var(--cream);box-shadow:0 4px 0 #0002}
 #btns{position:absolute;right:16px;bottom:28px;width:172px;height:172px}#btns button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;padding:0;font-size:16px}
-#b-boost{right:0;bottom:0;width:98px;height:98px;background:var(--red)!important;color:#fff!important;box-shadow:0 4px 0 #8f150c!important}#b-roll,#b-loop{width:70px;height:70px;background:var(--yel)!important;box-shadow:0 4px 0 #dd9512!important}#b-roll{left:0;bottom:4px}#b-loop{right:12px;top:0}
+#b-boost{right:0;bottom:0;width:98px;height:98px;background:var(--red)!important;color:#fff!important;box-shadow:0 4px 0 #8f150c!important}#b-trick{left:0;top:14px;width:86px;height:86px;background:var(--yel)!important;box-shadow:0 4px 0 #dd9512!important;font-size:18px!important}
 .t{display:none}@media(any-pointer:coarse){.t{display:grid}.k{display:none!important}#meter{bottom:auto;top:62px;right:14px;left:auto;transform:none;width:150px;height:20px}}
 @media(hover:hover) and (pointer:fine){#btns,#base{display:none}}
 @media(min-width:761px){#menu,#end{left:5vw;transform:none;bottom:auto;top:50%;translate:0 -50%}}
@@ -44,11 +44,11 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #a9c6dd}button.go{bac
   <div id="hud" hidden><div id="time">0:00.00</div><div id="score"></div><div id="pen"></div><div id="gate"></div><div id="task"></div><div id="big" aria-live="assertive"></div><div id="say" role="status"></div>
     <div id="meter" role="img" aria-label="Boost meter"><div id="fill"></div></div>
     <svg id="nav" viewBox="-14 -14 28 28" hidden><path d="M0-12 11 2H4V11H-4V2H-11Z" fill="#ffe14d" stroke="#12305c" stroke-width="2" stroke-linejoin="round"/></svg></div>
-  <div id="touch" hidden><div id="pad"><div id="base"><div id="knob"></div></div></div><div id="btns"><button id="b-loop">Loop</button><button id="b-roll">Roll</button><button id="b-boost">Boost</button></div>
+  <div id="touch" hidden><div id="pad"><div id="base"><div id="knob"></div></div></div><div id="btns"><button id="b-trick">Trick</button><button id="b-boost">Boost</button></div>
     <button id="b-pause" aria-label="Pause" style="pointer-events:auto"><svg viewBox="0 0 18 18" fill="currentColor"><rect x="2" y="1" width="5" height="16" rx="2"/><rect x="11" y="1" width="5" height="16" rx="2"/></svg></button></div>
   <section id="menu" class="card"><h1>Toy air race</h1><div class="pick" role="group" aria-label="Choose your plane"><button id="plane-prev" aria-label="Previous plane">‹</button><b id="plane-name" aria-live="polite"></b><button id="plane-next" aria-label="Next plane">›</button></div><p>Follow the golden balls through every gate. At a pink sign, loop or roll around the obstacle to fill half your boost. Fly fast and collect balls for points.</p>
-    <dl class="keys k"><dt>Arrows or WASD</dt><dd>Steer</dd><dt>Space</dt><dd>Boost</dd><dt>Q and E</dt><dd>Barrel roll left, right</dd><dt>F</dt><dd>Loop</dd><dt>R and P</dt><dd>Restart, pause</dd></dl>
-    <p class="t">Steer with your left thumb. Hold Boost for speed. Loop and Roll light up when it's time.</p>
+    <dl class="keys k"><dt>Arrows or WASD</dt><dd>Steer</dd><dt>Space</dt><dd>Boost</dd><dt>F</dt><dd>Trick, at a pink sign</dd><dt>F + ← → ↑</dt><dd>Roll or loop elsewhere</dd><dt>R and P</dt><dd>Restart, pause</dd></dl>
+    <p class="t">Steer with your left thumb. Hold Boost for speed. Trick turns pink at a sign. Elsewhere it rolls, or loops with the stick up.</p>
     <div class="opts"><label><input type="checkbox" id="invert">Push up to dive</label><label><input type="checkbox" id="sound">Sound</label></div>
     <button id="learn" disabled>Practice flight</button><button id="play" class="go" disabled>Start race</button><p id="m-best"></p><p id="load" role="status">Loading the plane…</p></section>
   <section id="pause" class="card" hidden><h2>Paused</h2><button id="go-on" class="go">Keep flying</button><button id="restart">Restart</button><button id="to-menu">Menu</button></section>

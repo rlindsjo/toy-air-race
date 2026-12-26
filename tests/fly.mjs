@@ -68,6 +68,18 @@ try {
   s = await page.evaluate(() => { const g = __g, q = g.P.obj.rotation; g.start(false); for (let i = 0; i < 90 * 14; i++) g.step(1 / 90, true); const before = q.y; g.start(false); g.step(1 / 90); return {before: +before.toFixed(2), x: q.x, y: q.y, z: q.z}; });
   check('the plane faces the first gate during the countdown', Math.abs(s.before) > .2 && !s.x && !s.y && !s.z, JSON.stringify(s));
 
+  const k = page.keyboard;
+  const press = async (...held) => { for (const c of held) await k.down(c); await k.press('f'); const r = await page.evaluate(() => { __g.step(1 / 90); return __g.P.trick ? `${__g.P.trick.kind} ${__g.P.trick.dir}` : 'none'; }); for (const c of held) await k.up(c); return r; };
+  const got = {};
+  for (const [name, ...held] of [['alone'], ['left', 'ArrowLeft'], ['right', 'KeyD'], ['up', 'ArrowUp']]) { await page.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); }); got[name] = await press(...held); }
+  check('away from signs, F with an arrow rolls or loops', got.alone == 'none' && got.left == 'roll -1' && got.right == 'roll 1' && got.up.startsWith('loop'), JSON.stringify(got));
+  for (const kind of ['loop', 'roll']) {
+    await page.evaluate(kind => { const g = __g; g.start(false); for (let i = 0; !(g.gates[g.s.next].t == kind && g.zone() == 'now') && i < 9000; i++) g.step(1 / 90, true); }, kind);
+    await k.press('f');
+    s = await page.evaluate(() => { const g = __g, n = g.s.next, t = g.s.tricks; for (let i = 0; g.s.next == n && i < 900; i++) g.step(1 / 90); return g.s.tricks - t; });
+    check(`F at a ${kind.toUpperCase()} sign does that trick`, s == 1);
+  }
+
   const names = [];
   for (let i = 0; i < 7; i++) {
     await page.evaluate(() => { __g.start(false); document.getElementById('to-menu').click(); });
@@ -85,8 +97,18 @@ try {
     goTo(); const n = g.s.next; let again = false; for (let i = 0; i < 90 * 7; i++) { g.step(1 / 90); again ||= /Try again/.test(document.getElementById('say').textContent); } const stayed = g.s.next == n, pen = g.s.pen; goTo(); g.draw(); return {again, stayed, pen}; });
   check('a mistake in practice means another try', s.again && s.stayed && s.pen == 0, JSON.stringify(s));
   await m.screenshot({path: shots + 'phone-loop.png'});
-  await m.tap('#b-loop', {force: true}); s = await m.evaluate(() => { const t = __g.s.tricks; for (let i = 0; i < 400; i++) __g.step(1 / 90); return __g.s.tricks - t; });
-  check('tapping Loop at the sign works', s == 1); check('no script errors on phone', !phone.errors.length, phone.errors.join('; '));
+  const label = await m.textContent('#b-trick'); await m.tap('#b-trick', {force: true}); s = await m.evaluate(() => { const t = __g.s.tricks; for (let i = 0; i < 400; i++) __g.step(1 / 90); return __g.s.tricks - t; });
+  check('the Trick button names and does the trick at a sign', label == 'Loop' && s == 1, label);
+  const stick = {};
+  for (const [name, dx, dy] of [['neutral', 0, 0], ['left', -50, 0], ['up', 0, -50]]) {
+    await m.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); });
+    stick[name] = await m.evaluate(([dx, dy]) => { const pad = document.getElementById('pad'), at = (type, x, y) => pad.dispatchEvent(new PointerEvent(type, {pointerId: 7, clientX: x, clientY: y, bubbles: true}));
+      pad.setPointerCapture = () => {}; at('pointerdown', 100, 600); at('pointermove', 100 + dx, 600 + dy);
+      const b = document.getElementById('b-trick'); b.setPointerCapture = () => {}; b.dispatchEvent(new PointerEvent('pointerdown', {pointerId: 8})); __g.step(1 / 90);
+      const r = __g.P.trick ? `${__g.P.trick.kind} ${__g.P.trick.dir}` : 'none'; at('pointerup', 100, 600); return r; }, [dx, dy]);
+  }
+  check('away from signs, the stick picks the trick', stick.neutral == 'roll 1' && stick.left == 'roll -1' && stick.up == 'loop 1', JSON.stringify(stick));
+  check('no script errors on phone', !phone.errors.length, phone.errors.join('; '));
 
   await page.evaluate(() => { const g = __g; g.start(false); for (let k = 0; !(g.s.next == 4) && k < 9000; k++) g.step(1 / 90, true); for (let i = 0; i < 40; i++) g.step(1 / 90, true); g.draw(); }); await page.screenshot({path: shots + 'desktop-race.png'});
 } finally { await browser.close(); server.close(); }
