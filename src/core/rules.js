@@ -18,6 +18,19 @@ export function judge(g, p) {
   }
 }
 
+/** Where a plane can safely cross an item: metres right of its centre, and height. Null for a trick item. */
+export function opening(g) {
+  const side = HALF - 3.5;
+  switch (g.item.pass) {
+    case 'between': return {r: [-side, side], y: [3, PYLON_H - 3]};
+    case 'ring': { const d = (g.item.ring - 2) * .7; return {r: [-d, d], y: [g.y - d, g.y + d]}; }
+    case 'over': return {r: [-side, side], y: [g.y + 2.5, g.y + 8]};
+    case 'under': return {r: [-side, side], y: [3, Math.max(3, g.y - 2.5)]};
+    case 'side': return {r: g.side > 0 ? [3.8, 14] : [-14, -3.8], y: [3, PYLON_H - 3]};
+    default: return null;
+  }
+}
+
 /** What went wrong, in words. */
 export function why(g, p, verdict) {
   if (g.trick) return g.trick == 'loop' ? 'No loop' : 'No roll';
