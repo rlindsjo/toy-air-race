@@ -12,7 +12,7 @@ import {FLIGHTS, fly as flight} from './flights.js';
 import {differences} from './compare.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), shots = fileURLToPath(new URL('./shots/', import.meta.url));
-const type = {'.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary'};
+const type = {'.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.json': 'application/json', '.png': 'image/png'};
 const server = http.createServer(async (q, a) => {
   try { const p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)), f = join(root, p == '/' ? 'index.html' : p); const body = await readFile(f); a.writeHead(200, {'content-type': type[extname(f)] || 'application/octet-stream'}); a.end(body); }
   catch { a.writeHead(404); a.end(); }
@@ -114,6 +114,13 @@ try {
   s = await extra.evaluate(() => { const g = __g; for (let n = 0; g.s.mode != 'end' && n < 9000; n++) g.step(1 / 90, true); return {mode: g.s.mode, gates: g.gates.length, best: +localStorage.getItem('tar-best-score-short'), main: localStorage.getItem('tar-best-score')}; });
   check('a track added to the list can be picked and flown', picked == 'Short race' && s.mode == 'end' && s.gates == 3 && s.best > 0 && s.main === null && !oops.length, JSON.stringify(s) + oops.join('; '));
   check('the picker is hidden with only one race', await page.evaluate(() => document.getElementById('track-pick').hidden));
+
+  s = await page.evaluate(async () => {
+    const manifest = await (await fetch(document.querySelector('link[rel=manifest]').href)).json();
+    const icons = [...manifest.icons.map(i => i.src), ...[...document.querySelectorAll('link[rel$=icon]')].map(l => l.href)];
+    return {start: manifest.start_url, missing: (await Promise.all(icons.map(async i => (await fetch(i)).ok ? '' : i))).join('')};
+  });
+  check('it can be added to the Home Screen', s.start == './' && !s.missing, JSON.stringify(s));
 
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
   await m.tap('#learn');

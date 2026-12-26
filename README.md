@@ -16,10 +16,14 @@ The game is only static files, so any web server can host it. From this folder:
     ./deploy.sh user@example.com:/var/www/html/air-race             # uploads
 
 - You need SSH access to the server, and rsync installed on it. The destination's parent folder must already exist.
-- It copies `index.html`, the code in `src/` and `planes/models/*.glb`, readable by everyone, and never deletes anything on the server. If a file is removed from the game, remove it on the server by hand.
+- It copies `index.html`, `manifest.json`, `icons/`, the code in `src/` and `planes/models/*.glb`, readable by everyone, and never deletes anything on the server. If a file is removed from the game, remove it on the server by hand.
 - Open the folder's address with a trailing slash, for example https://example.com/air-race/.
 - The server must send `.js` files as `text/javascript`, which nearly all do. Players' browsers also fetch three.js from jsDelivr and the font from Google Fonts.
 - To update, run it again. If browsers keep showing the old version, have the server send `Cache-Control: no-cache`.
+
+## On a phone
+
+On an iPhone, open the game in Safari and choose Share, then **Add to Home Screen**. Started from that icon it runs without Safari's bars. It still needs a network connection, and it keeps its own best score and settings, separate from Safari's.
 
 ## Adding and changing things
 

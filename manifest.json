@@ -1,0 +1,14 @@
+{
+  "name": "Toy air race",
+  "short_name": "Air race",
+  "description": "Fly a chubby toy plane through the gates against the clock.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#8fd4fa",
+  "theme_color": "#8fd4fa",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
