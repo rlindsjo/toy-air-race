@@ -65,10 +65,8 @@ function buildGate(g) {
     const h = over ? g.y : 7, k = new T.Mesh(new T.PlaneGeometry(HALF * 2, h), new T.MeshBasicMaterial({color: c, transparent: true, opacity: .3, side: T.DoubleSide, depthWrite: false}));
     k.position.y = over ? h / 2 : g.y + h / 2; o.add(k); if (!over) top = g.y + 8;
   }
-  if (item.pole) { // a floating pole with a ribbon showing the way around it
+  if (item.pole) { // a floating pole, held up by balloons
     const pole = new T.Mesh(G.pole, painted); pole.position.y = g.y; o.add(pole); top = g.y + 14;
-    const pts = []; for (let k = 0; k <= 60; k++) { const a = k / 60 * 2 * Math.PI; pts.push(new T.Vector3(-Math.cos(a) * ROLL_R, g.y + Math.sin(a) * ROLL_R, (k / 60 - .5) * POLE)); }
-    o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 90, .16, 8), toy({color: PINK, emissive: PINK, emissiveIntensity: .3})));
     for (const f of [-1, 1]) [[0, 13, RED], [1.7, 12, YELLOW], [-1.6, 11.8, BLUE]].forEach(q => { const z = f * (POLE / 2 - 1), b = new T.Mesh(balloon, toy({color: q[2]})); b.position.set(q[0], g.y + q[1], z); o.add(b);
       const l = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(0, g.y, z), new T.Vector3(q[0], g.y + q[1] - 1.5, z)]), new T.LineBasicMaterial({color: CREAM})); o.add(l); });
   }
