@@ -111,16 +111,26 @@ try {
   await extra.route('**/data/tracks/index.js', r => r.fulfill({contentType: 'text/javascript', body: "import race from './race.js';\nimport practice from './practice.js';\nexport const TRACKS = [race, practice, {...race, id: 'short', name: 'Short race', gates: race.gates.slice(0, 3)}];\nexport const track = id => TRACKS.find(t => t.id == id);\n"}));
   await extra.addInitScript(() => { window.__test = 1; });
   await extra.goto(url); await extra.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
-  await extra.click('#track-next'); const picked = await extra.textContent('#track-name'); await extra.click('#play');
+  await extra.click('#tracks [data-id=short]'); const picked = await extra.textContent('#tracks [aria-pressed=true] b'); await extra.click('#play');
   s = await extra.evaluate(() => { const g = __g; for (let n = 0; g.s.mode != 'end' && n < 9000; n++) g.step(1 / 90, true); return {mode: g.s.mode, gates: g.gates.length, best: +localStorage.getItem('tar-best-score-short'), main: localStorage.getItem('tar-best-score')}; });
   check('a track added to the list can be picked and flown', picked == 'Short race' && s.mode == 'end' && s.gates == 3 && s.best > 0 && s.main === null && !oops.length, JSON.stringify(s) + oops.join('; '));
   // a new player starts on the first race, and can step through them all
   const fresh = await (await browser.newContext()).newPage(); await fresh.addInitScript(() => { window.__test = 1; });
   await fresh.goto(url); await fresh.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
-  const listed = [], sizes = []; for (let i = 0; i < 10; i++) { listed.push(await fresh.textContent('#track-name')); sizes.push(await fresh.textContent('#track-info')); await fresh.click('#track-next'); }
+  const listed = await fresh.$$eval('.track b', all => all.map(e => e.textContent)), sizes = await fresh.$$eval('.track small', all => all.map(e => e.textContent)), sections = await fresh.$$eval('#tracks h3', all => all.map(e => e.textContent));
   check('the menu lists the races, easiest first', listed.join() == 'Lagoon cruise,Long reef,Harbour hop,Island race,Grand circuit,Slalom sprint,Air circus,Aerobatics,Quick hands,Island marathon', listed.join());
   check('each race says how many gates and tricks it has', sizes[0] == '8 gates · no tricks' && sizes[3] == '18 gates · 3 tricks' && sizes[9] == '40 gates · 9 tricks', sizes.join(' | '));
-  await fresh.screenshot({path: shots + 'menu-tracks.png'});
+  check('the tracks are under their sections', sections.join() == 'Easy,Medium,Tricks,Hard', sections.join());
+  for (const [width, height] of [[390, 780], [844, 390], [667, 375], [1300, 800]]) {
+    await fresh.setViewportSize({width, height}); await fresh.click('.track[data-id=marathon]');
+    s = await fresh.evaluate(() => { const box = q => document.querySelector(q).getBoundingClientRect(), inside = q => { const b = box(q); return b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth; };
+      return {fits: inside('#play') && inside('#learn') && inside('#b-settings') && inside('#plane-next'), list: Math.round(box('#views').height), picked: document.querySelector('.track[aria-pressed=true]').dataset.id}; });
+    check(`the menu fits ${width}x${height}`, s.fits && s.list >= 110 && s.picked == 'marathon', JSON.stringify(s));
+    await fresh.screenshot({path: shots + `menu-${width}.png`});
+  }
+  await fresh.click('#b-help'); const helped = await fresh.isVisible('#help') && !await fresh.isVisible('#tracks'); await fresh.click('#b-help');
+  check('how to play opens in place of the list, and closes', helped && await fresh.isVisible('#tracks'));
+
 
   s = await page.evaluate(async () => {
     const manifest = await (await fetch(document.querySelector('link[rel=manifest]').href)).json();
@@ -138,8 +148,8 @@ try {
   const mine = await (await browser.newContext()).newPage();
   await mine.addInitScript(() => { window.__test = 1; localStorage.setItem('tar-draft', JSON.stringify({id: 'draft', kind: 'race', name: 'My draft', medals: {gold: 3, silver: 2, bronze: 1}, gates: [{t: 'gate', d: 110, a: 0}, {t: 'finish', d: 90, a: 10, via: [[.5, 6, 0]]}]})); });
   await mine.goto(url + '?draft'); await mine.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
-  await mine.click('#play'); s = await mine.evaluate(() => { const g = __g; for (let n = 0; g.s.mode != 'end' && n < 9000; n++) g.step(1 / 90, true); return {mode: g.s.mode, gates: g.gates.length, name: document.getElementById('track-name').textContent}; });
-  check('a draft from the editor can be flown', s.mode == 'end' && s.gates == 2 && s.name == 'My draft', JSON.stringify(s));
+  const drafted = await mine.textContent('#tracks [aria-pressed=true] b'); await mine.click('#play'); s = await mine.evaluate(() => { const g = __g; for (let n = 0; g.s.mode != 'end' && n < 9000; n++) g.step(1 / 90, true); return {mode: g.s.mode, gates: g.gates.length, }; });
+  check('a draft from the editor can be flown', s.mode == 'end' && s.gates == 2 && drafted == 'My draft', JSON.stringify(s));
 
   const editor = await (await browser.newContext({viewport: {width: 1300, height: 800}})).newPage(), broke = []; editor.on('pageerror', e => broke.push(e.message));
   await editor.goto(url + 'tools/editor/index.html'); await editor.waitForFunction(() => window.__editor, null, {timeout: 60000});
@@ -184,7 +194,7 @@ try {
 
   const soft = await (await browser.newContext()).newPage(); await soft.addInitScript(() => { window.__test = 1; localStorage.setItem('tar-track', 'race'); localStorage.setItem('tar-best-score', '1234'); });
   await soft.goto(url); await soft.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
-  await soft.click('#easy'); const line = await soft.textContent('#m-best'); await soft.click('#play');
+  await soft.click('#b-settings'); await soft.click('#easy'); const line = await soft.textContent('#m-best'); await soft.click('#play');
   s = await soft.evaluate(() => { const g = __g; for (let n = 0; g.s.mode != 'end' && n < 18000; n++) g.step(1 / 90, true); return {mode: g.s.mode, result: document.getElementById('e-list').textContent, normal: localStorage.getItem('tar-best-score'), easy: +localStorage.getItem('tar-best-score-easy')}; });
   check('Easy mode keeps its own best score', !line.includes('1,234') && s.mode == 'end' && s.result.includes('ModeEasy') && s.normal == '1234' && s.easy > 0, JSON.stringify({line, ...s, result: undefined}));
 
@@ -199,7 +209,7 @@ try {
 
   const spooky = await (await browser.newContext()).newPage(), boo = []; spooky.on('pageerror', e => boo.push(e.message)); await spooky.addInitScript(() => { window.__test = 1; });
   await spooky.goto(url); await spooky.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
-  await spooky.click('#ghost'); await spooky.click('#play'); await spooky.waitForFunction(() => __g.ghostView.view, null, {timeout: 60000});
+  await spooky.click('#b-settings'); await spooky.click('#ghost'); await spooky.click('#play'); await spooky.waitForFunction(() => __g.ghostView.view, null, {timeout: 60000});
   s = await spooky.evaluate(() => { const g = __g; for (let n = 0; g.s.next < 2 && n < 9000; n++) g.step(1 / 90, true); const o = g.ghostView.view.obj, seen = o.visible, away = Math.round(o.position.distanceTo(g.plane.obj.position)); document.getElementById('to-menu').click(); g.step(1 / 90); return {seen, away, gone: !o.visible}; });
   check('the ghost plane flies ahead, and leaves with the race', s.seen && s.away > 8 && s.away < 32 && s.gone && !boo.length, JSON.stringify(s) + boo.join('; '));
 

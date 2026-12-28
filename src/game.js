@@ -94,7 +94,7 @@ function raise() { // gets the ghost ready for this race, if it is wanted
   if (ghostModel != id) { ghostModel = id; loader.loadAsync(`planes/models/${id}.glb`).then(g => ghostView.setModel(g)).catch(() => { ghostModel = null; }); }
 }
 function start(id = race.track.id) { paused = false; course(id); startSound(); pad.release(); race.easy = easy; raise(); best = store.get(bestKey(race.track.kind == 'race' ? race.track : picked), null); race.start(); react(); screen(''); }
-function menu() { paused = false; ghost = null; ghostView.hide(); bestLine(); course(picked.id); race.demo(); react(); screen('menu'); engine(0, false); }
+function menu() { paused = false; ghost = null; ghostView.hide(); bestLine(); course(picked.id); race.demo(); react(); screen('menu'); rows.get(picked)?.scrollIntoView({block: 'nearest'}); engine(0, false); }
 function pause(on) {
   if (on && (mode() == 'race' || mode() == 'count')) { paused = true; pad.release(); engine(0, false); screen('pause'); $('go-on').focus(); }
   else if (!on && paused) { paused = false; screen(''); document.activeElement?.blur(); }
@@ -188,19 +188,30 @@ $('vibrate').checked = haptics.on = store.get('vibrate', true); $('vibrate').add
 $('easy').checked = easy;
 $('easy').addEventListener('change', e => { easy = e.target.checked; store.set('easy', easy); best = store.get(bestKey(picked), null); bestLine(); });
 $('ghost').checked = haunt; $('ghost').addEventListener('change', e => { haunt = e.target.checked; store.set('ghost', haunt); });
-function bestLine() { const gold = `Gold: ${num(picked.medals.gold)} points`; $('m-best').textContent = best === null ? gold : `Your best: ${num(best)}. ${gold}`; }
+function bestLine() { const gold = `Gold: ${num(picked.medals.gold)} points`; $('m-best').textContent = best === null ? gold : `Your best: ${num(best)}. ${gold}`; markTracks(); }
 // the track picker shows only when there is more than one race to pick from
-// how long a track is, and how many of its gates want a trick
-function showTrack() {
-  const tricks = picked.gates.filter(g => ITEMS[g.t].trick).length;
-  $('track-name').textContent = picked.name; $('track-info').textContent = `${picked.gates.length} gates · ${tricks ? `${tricks} trick${tricks > 1 ? 's' : ''}` : 'no tricks'}`;
+// the list of races, under their sections, with how long each is and the medal won on it
+const rows = new Map();
+for (const section of new Set(RACES.map(t => t.section ?? 'More'))) {
+  $('tracks').append(Object.assign(document.createElement('h3'), {textContent: section}));
+  for (const t of RACES.filter(t => (t.section ?? 'More') == section)) {
+    const tricks = t.gates.filter(g => ITEMS[g.t].trick).length, row = document.createElement('button');
+    row.className = 'track'; row.dataset.id = t.id; row.append(document.createElement('b'), document.createElement('small'), document.createElement('i'));
+    row.children[0].textContent = t.name; row.children[1].textContent = `${t.gates.length} gates · ${tricks ? `${tricks} trick${tricks > 1 ? 's' : ''}` : 'no tricks'}`;
+    row.addEventListener('click', () => { picked = t; localStorage.setItem('tar-track', t.id); best = store.get(bestKey(t), null); menu(); });
+    $('tracks').append(row); rows.set(t, row);
+  }
 }
-function pickTrack(step) {
-  picked = RACES[(RACES.indexOf(picked) + step + RACES.length) % RACES.length]; localStorage.setItem('tar-track', picked.id);
-  best = store.get(bestKey(picked), null); showTrack(); menu();
+const medalFor = (t, score) => score === null ? '' : ['gold', 'silver', 'bronze'].find(m => score >= t.medals[m]) ?? '';
+function markTracks() {
+  for (const [t, row] of rows) { const medal = medalFor(t, store.get(bestKey(t), null)); row.setAttribute('aria-pressed', t == picked); row.children[2].className = `dot ${medal}`; row.children[2].title = medal ? `${medal} medal` : ''; }
 }
-$('track-pick').hidden = RACES.length < 2; showTrack();
-$('track-prev').addEventListener('click', () => pickTrack(-1)); $('track-next').addEventListener('click', () => pickTrack(1));
+// how to play and the settings take the list's place while they are open
+function view(id) {
+  for (const v of ['help', 'settings']) { $(v).hidden = v != id; $(`b-${v}`).setAttribute('aria-pressed', v == id); }
+  $('tracks').hidden = !!id;
+}
+for (const v of ['help', 'settings']) $(`b-${v}`).addEventListener('click', () => view($(v).hidden ? v : ''));
 
 // only iPhones and iPads say false here, and only in the browser: started from the Home Screen it is true
 $('m-install').hidden = !(!window.Capacitor && navigator.standalone === false && matchMedia('(pointer:coarse)').matches);
