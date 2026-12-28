@@ -164,7 +164,7 @@ function hud() {
 
 // ---- controls
 const pad = controls({
-  racing: () => mode() == 'race' || mode() == 'count', flying: () => mode() == 'race', sign: () => race.gates[race.next]?.trick,
+  racing: () => mode() == 'race' || mode() == 'count', flying: () => mode() == 'race', ended: () => mode() == 'end', sign: () => race.gates[race.next]?.trick,
   trick, note: text => say(text, 'note'), restart: () => { if (mode() != 'menu') start(); }, togglePause: () => pause(!paused), pause: () => pause(true), inverted: () => invert,
 });
 for (const [id, t] of [['play', () => picked.id], ['learn', () => PRACTICE.id], ['again', () => picked.id], ['restart', () => race.track.id]]) $(id).addEventListener('click', e => { e.currentTarget.blur(); start(t()); });

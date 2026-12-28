@@ -1,7 +1,7 @@
 // Keyboard, thumb stick and buttons. Turns them into steering and trick requests; the game decides what happens.
 const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-/** game: {racing(), flying(), sign(), trick(kind, dir), note(text), restart(), togglePause(), pause(), inverted()} */
+/** game: {racing(), flying(), ended(), sign(), trick(kind, dir), note(text), restart(), togglePause(), pause(), inverted()} */
 export function controls(game) {
   const keys = new Set(), stick = {id: null, x: 0, y: 0, ox: 0, oy: 0}; let boostHeld = false;
   const held = (...a) => a.some(c => keys.has(c));
@@ -16,6 +16,9 @@ export function controls(game) {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const racing = game.racing();
     if (racing && /^(Arrow|Space)/.test(e.code)) e.preventDefault();
+    // Space boosts, and would also press whichever button has the focus: not on the result screen, where you may
+    // still be boosting, and no key that has been held down since before the button showed up
+    if ((e.code == 'Space' && game.ended()) || (e.repeat && /^(Space|Enter)/.test(e.code))) e.preventDefault();
     if (e.repeat) return; if (racing) keys.add(e.code);
     if (e.code == 'KeyF') trickKey();
     else if (e.code == 'KeyR') game.restart(); else if (e.code == 'Escape' || e.code == 'KeyP') game.togglePause();

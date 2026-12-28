@@ -187,6 +187,15 @@ try {
   s = await soft.evaluate(() => { const g = __g; for (let n = 0; g.s.mode != 'end' && n < 18000; n++) g.step(1 / 90, true); return {mode: g.s.mode, result: document.getElementById('e-list').textContent, normal: localStorage.getItem('tar-best-score'), easy: +localStorage.getItem('tar-best-score-easy')}; });
   check('Easy mode keeps its own best score', !line.includes('1,234') && s.mode == 'end' && s.result.includes('ModeEasy') && s.normal == '1234' && s.easy > 0, JSON.stringify({line, ...s, result: undefined}));
 
+  // boosting with Space over the finish line must not press "Race again"
+  const keys = await (await browser.newContext()).newPage(); await keys.addInitScript(() => { window.__test = 1; });
+  await keys.goto(url); await keys.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
+  const flyHome = () => keys.evaluate(() => { const g = __g; for (let n = 0; g.s.mode != 'end' && n < 18000; n++) g.step(1 / 90, true); return g.s.mode; });
+  const mode = () => keys.evaluate(() => __g.s.mode);
+  await keys.click('#play'); await keys.keyboard.down('Space'); await flyHome(); await keys.keyboard.down('Space'); await keys.keyboard.down('Space'); await keys.keyboard.up('Space');
+  const held = await mode(); await keys.keyboard.press('Space'); const tapped = await mode(); await keys.keyboard.press('Enter'); const entered = await mode();
+  check('Space held or tapped on the result screen does not start a new race, Enter does', held == 'end' && tapped == 'end' && entered == 'count', JSON.stringify({held, tapped, entered}));
+
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
   await m.tap('#learn');
   s = await m.evaluate(() => { const g = __g; const goTo = () => { for (let k = 0; !(g.gates[g.s.next]?.t == 'loop' && g.zone() == 'early') && k < 12000; k++) g.step(1 / 90, true); g.step(1 / 90); };
