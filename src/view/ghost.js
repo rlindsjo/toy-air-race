@@ -5,7 +5,7 @@ import {PlaneView} from './plane.js';
 function pale(gltf) {
   gltf.scene.traverse(o => {
     if (!o.isMesh) return;
-    const fade = m => { const c = m.clone(); c.transparent = true; c.opacity = .4; c.color?.lerp(new T.Color(0xffffff), .65); if (c.emissive) { c.emissive.set(0xbfe6ff); c.emissiveIntensity = .35; } return c; };
+    const fade = m => { const c = m.clone(); c.transparent = true; c.opacity = .65; c.color?.lerp(new T.Color(0xffffff), .5); if (c.emissive) { c.emissive.set(0xffffff); c.emissiveIntensity = .3; } return c; };
     o.material = Array.isArray(o.material) ? o.material.map(fade) : fade(o.material);
   });
   return gltf;
