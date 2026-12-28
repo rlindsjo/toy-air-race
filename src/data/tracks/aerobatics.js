@@ -1,0 +1,38 @@
+// Trick after trick, with a short breath between some. See race.js for the letters.
+export default {
+  id: 'aerobatics', kind: 'race', name: 'Aerobatics',
+  par: 180, // seconds the time bonus counts down from
+  medals: {gold: 19400, silver: 16700, bronze: 13200}, // points
+  gates: [
+    {t: 'gate', d: 110, a: 0},
+    {t: 'loop', d: 108, a: 0, y: 15},
+    {t: 'roll', d: 108, a: 27, y: 12},
+    {t: 'gate', d: 108, a: 22},
+    {t: 'loop', d: 108, a: 16, y: 15},
+    {t: 'roll', d: 108, a: 5, y: 12},
+    {t: 'ring', d: 108, a: -5, y: 9},
+    {t: 'loop', d: 108, a: -16, y: 15},
+    {t: 'roll', d: 108, a: -22, y: 12},
+    {t: 'over', d: 108, a: -27, y: 9},
+    {t: 'loop', d: 108, a: -27, y: 15},
+    {t: 'roll', d: 108, a: -22, y: 12},
+    {t: 'under', d: 108, a: -16, y: 10},
+    {t: 'gate', d: 108, a: -5},
+    {t: 'roll', d: 108, a: 5, y: 12},
+    {t: 'loop', d: 108, a: 16, y: 15},
+    {t: 'roll', d: 108, a: 22, y: 12},
+    {t: 'ring', d: 108, a: 27, y: 12},
+    {t: 'loop', d: 108, a: 27, y: 15},
+    {t: 'roll', d: 108, a: 22, y: 12},
+    {t: 'over', d: 108, a: 16, y: 9},
+    {t: 'loop', d: 108, a: 5, y: 15},
+    {t: 'right', d: 108, a: -5},
+    {t: 'roll', d: 108, a: -16, y: 12},
+    {t: 'loop', d: 108, a: -22, y: 15},
+    {t: 'gate', d: 108, a: -27},
+    {t: 'roll', d: 108, a: -27, y: 12},
+    {t: 'loop', d: 108, a: -22, y: 15},
+    {t: 'ring', d: 108, a: -16, y: 10},
+    {t: 'finish', d: 108, a: -5, swirl: 6},
+  ],
+};

@@ -1,0 +1,38 @@
+// Long sweeping curves and plenty of gates, no tricks. See race.js for the letters.
+export default {
+  id: 'reef', kind: 'race', name: 'Long reef',
+  par: 195, // seconds the time bonus counts down from
+  medals: {gold: 16300, silver: 14000, bronze: 11100}, // points
+  gates: [
+    {t: 'gate', d: 110, a: 0},
+    {t: 'gate', d: 120, a: 0},
+    {t: 'ring', d: 120, a: 29, y: 9},
+    {t: 'gate', d: 120, a: 26},
+    {t: 'over', d: 120, a: 19, y: 9},
+    {t: 'ring', d: 120, a: 10, y: 12},
+    {t: 'gate', d: 120, a: 0, swirl: 6},
+    {t: 'under', d: 120, a: -10, y: 10},
+    {t: 'ring', d: 120, a: -19, y: 10},
+    {t: 'gate', d: 120, a: -26},
+    {t: 'gate', d: 120, a: -29},
+    {t: 'over', d: 120, a: -29, y: 9},
+    {t: 'ring', d: 120, a: -26, y: 15, swirl: 6},
+    {t: 'ring', d: 120, a: -19, y: 11},
+    {t: 'gate', d: 120, a: -10},
+    {t: 'under', d: 120, a: 0, y: 10},
+    {t: 'gate', d: 120, a: 10},
+    {t: 'ring', d: 120, a: 19, y: 9},
+    {t: 'over', d: 120, a: 26, y: 9, swirl: 6},
+    {t: 'gate', d: 120, a: 29},
+    {t: 'ring', d: 120, a: 29, y: 12},
+    {t: 'ring', d: 120, a: 26, y: 10},
+    {t: 'under', d: 120, a: 19, y: 10},
+    {t: 'gate', d: 120, a: 10},
+    {t: 'over', d: 120, a: 0, y: 9, swirl: 6},
+    {t: 'gate', d: 120, a: -10},
+    {t: 'ring', d: 120, a: -19, y: 15},
+    {t: 'gate', d: 120, a: -26},
+    {t: 'gate', d: 120, a: -29},
+    {t: 'finish', d: 120, a: -29, swirl: 6},
+  ],
+};
