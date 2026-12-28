@@ -107,7 +107,7 @@ export class Race {
   /** Points from balls so far. The time bonus is added at the end. */
   points() { return this.collected * SCORING.ballPoints + this.bonus * SCORING.streakPoints; }
   result() {
-    const time = this.time + this.pen, timeBonus = Math.round(Math.max(0, SCORING.par - time) * SCORING.timePoints), total = timeBonus + this.points(), m = this.track.medals;
+    const time = this.time + this.pen, timeBonus = Math.round(Math.max(0, (this.track.par ?? SCORING.par) - time) * SCORING.timePoints), total = timeBonus + this.points(), m = this.track.medals;
     return {time, timeBonus, total, balls: this.collected, ballPoints: this.collected * SCORING.ballPoints, streakPoints: this.bonus * SCORING.streakPoints,
       penalty: this.pen, clean: this.clean, gates: this.gates.length, tricks: this.tricks, medal: !m ? '' : total >= m.gold ? 'gold' : total >= m.silver ? 'silver' : total >= m.bronze ? 'bronze' : ''};
   }

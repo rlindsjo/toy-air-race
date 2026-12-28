@@ -35,6 +35,11 @@ test('one trick per gate', () => {
   assert.equal(race.can('loop'), false);
 });
 
+test('a long track can set its own target time', () => {
+  const short = flyTrack(track('race')).race.result(), long = flyTrack({...track('race'), par: 190}).race.result();
+  assert.equal(long.timeBonus - short.timeBonus, 100 * SCORING.timePoints);
+});
+
 test('the score adds a time bonus to the balls', () => {
   const {race} = flyTrack(track('race')), r = race.result();
   assert.equal(r.total, r.timeBonus + r.ballPoints + r.streakPoints);

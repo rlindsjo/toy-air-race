@@ -5,7 +5,7 @@ const object = o => `{${Object.entries(o).filter(([, v]) => v !== undefined).map
 export const trackSource = t => `// Made with tools/editor. List it in index.js to add it to the game.
 export default {
   id: ${value(t.id)}, kind: ${value(t.kind)}, name: ${value(t.name)},
-${t.medals ? `  medals: ${object(t.medals)}, // points\n` : ''}  gates: [
+${t.par ? `  par: ${t.par}, // seconds the time bonus counts down from\n` : ''}${t.medals ? `  medals: ${object(t.medals)}, // points\n` : ''}  gates: [
 ${t.gates.map(g => `    ${object(g)},`).join('\n')}
   ],
 };

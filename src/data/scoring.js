@@ -1,6 +1,6 @@
 // How a race is scored, in points and in penalty seconds.
 export const SCORING = {
-  par: 90, timePoints: 100,          // points for every second under par, penalties included
+  par: 90, timePoints: 100,          // points for every second under par, penalties included. A track may set its own par.
   ballPoints: 10,
   ballSpacing: 8, trickBallSpacing: 3.6, // metres between balls, golden and pink
   ballReach: 3,                          // how close the plane must come to collect one
