@@ -45,6 +45,8 @@ The app is this same game inside [Capacitor](https://capacitorjs.com). It needs 
     npm install       # first time only, in the project folder
     npm run ios       # copies the game into ios/ and opens it in Xcode
 
+After the first time, `npm run phone` copies, builds, installs and starts it without opening Xcode, over a cable or Wi-Fi.
+
 In Xcode, pick your iPhone and press Run. The first time, choose your Apple ID as the team (target App, Signing & Capabilities), and turn on Developer Mode on the phone. With a free Apple ID the app stops opening after 7 days; run it again from Xcode. Run `npm run ios` again after every change to the game.
 
 ## Easy mode

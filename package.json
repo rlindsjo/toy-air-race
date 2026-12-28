@@ -12,6 +12,7 @@
   },
   "scripts": {
     "app": "rm -rf www && tools/stage.sh www && cap sync ios",
-    "ios": "npm run app && cap open ios"
+    "ios": "npm run app && cap open ios",
+    "phone": "npm run app && tools/phone.sh"
   }
 }
