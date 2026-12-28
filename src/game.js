@@ -16,6 +16,8 @@ import {Flight} from './core/flight.js';
 import {PlaneView} from './view/plane.js';
 import {chaseCamera} from './view/camera.js';
 import {Spray} from './view/spray.js';
+import {record, Ghost} from './core/ghost.js';
+import {GhostView} from './view/ghost.js';
 import {Haptics} from './view/haptics.js';
 import {controls} from './view/controls.js';
 import {TUNE} from './data/physics.js';
@@ -83,8 +85,16 @@ const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`
 function say(text, kind = '') { const d = $('say'); d.textContent = text; d.className = ''; void d.offsetWidth; d.className = 'on ' + kind; }
 function screen(id) { for (const s of ['menu', 'pause', 'end']) $(s).hidden = s != id; frameMenu(); $('hud').hidden = $('touch').hidden = mode() == 'menu' || mode() == 'end'; }
 
-function start(id = race.track.id) { paused = false; course(id); startSound(); pad.release(); race.easy = easy; best = store.get(bestKey(race.track.kind == 'race' ? race.track : picked), null); race.start(); react(); screen(''); }
-function menu() { paused = false; bestLine(); course(picked.id); race.demo(); react(); screen('menu'); engine(0, false); }
+// ---- the ghost: a good flight, shown just ahead of you to follow
+let haunt = store.get('ghost', false), ghost = null, ghostModel = null; const flights = {}, ghostView = new GhostView(S);
+function raise() { // gets the ghost ready for this race, if it is wanted
+  ghost = null; ghostView.hide(); if (!haunt) return;
+  ghost = new Ghost(flights[race.track.id] ??= record(race.track));
+  const id = PLANES[shownPlane].id;
+  if (ghostModel != id) { ghostModel = id; loader.loadAsync(`planes/models/${id}.glb`).then(g => ghostView.setModel(g)).catch(() => { ghostModel = null; }); }
+}
+function start(id = race.track.id) { paused = false; course(id); startSound(); pad.release(); race.easy = easy; raise(); best = store.get(bestKey(race.track.kind == 'race' ? race.track : picked), null); race.start(); react(); screen(''); }
+function menu() { paused = false; ghost = null; ghostView.hide(); bestLine(); course(picked.id); race.demo(); react(); screen('menu'); engine(0, false); }
 function pause(on) {
   if (on && (mode() == 'race' || mode() == 'count')) { paused = true; pad.release(); engine(0, false); screen('pause'); $('go-on').focus(); }
   else if (!on && paused) { paused = false; screen(''); document.activeElement?.blur(); }
@@ -136,6 +146,7 @@ function step(dt, ai) { // ai: for tests, lets the autopilot race. true, 'boost'
   const c = race.phase != 'race' ? undefined : !ai ? {...pad.input(), manual: true} : {...pilot(race, ai != 'straight'), boost: ai == 'boost'};
   dt = race.step(dt, c); combo = Math.max(0, combo - dt);
   plane.update(P, dt, race.boosting);
+  if (ghost && (race.phase == 'count' || race.phase == 'race')) ghostView.show(ghost.ahead(P, race.next), dt); else ghostView.hide();
   if (race.phase != 'end') world.line.update(dt, race.next, clock0, race.easy ? 2 : 1);
   react();
   if (race.phase != 'count' && (puffT += dt) > .025 && (P.trick || race.boosting)) { puffT = 0; const h = P.h; smoke.add(P.x - Math.sin(h) * 2 * Math.cos(P.pitch + P.extraPitch), P.y - Math.sin(P.pitch + P.extraPitch) * 2, P.z - Math.cos(h) * 2 * Math.cos(P.pitch + P.extraPitch), 0, .5, 0, P.trick?.kind == 'loop' ? 1.4 : .3, .7); }
@@ -176,6 +187,7 @@ $('vibrate-row').hidden = !haptics.available;
 $('vibrate').checked = haptics.on = store.get('vibrate', true); $('vibrate').addEventListener('change', e => { haptics.on = e.target.checked; store.set('vibrate', haptics.on); });
 $('easy').checked = easy;
 $('easy').addEventListener('change', e => { easy = e.target.checked; store.set('easy', easy); best = store.get(bestKey(picked), null); bestLine(); });
+$('ghost').checked = haunt; $('ghost').addEventListener('change', e => { haunt = e.target.checked; store.set('ghost', haunt); });
 function bestLine() { const gold = `Gold: ${num(picked.medals.gold)} points`; $('m-best').textContent = best === null ? gold : `Your best: ${num(best)}. ${gold}`; }
 // the track picker shows only when there is more than one race to pick from
 // how long a track is, and how many of its gates want a trick
@@ -197,6 +209,6 @@ bestLine(); react(); snap(); $('load').hidden = true; $('play').disabled = $('le
 // the app's splash screen stays up until there is a menu and a plane to show, and long enough to be seen
 const SPLASH_MS = 1500;
 requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => window.Capacitor?.Plugins?.SplashScreen?.hide({fadeOutDuration: 300}), Math.max(0, SPLASH_MS - performance.now()))));
-window.__g = {step, draw, spray, start: practice => start(practice ? PRACTICE.id : picked.id), P, plane, get gates() { return race.gates; }, zone: () => race.zone(), can: k => race.can(k), cam, trick, r, S, T, look: chase.look, eye: chase.eye,
+window.__g = {step, draw, spray, ghostView, start: practice => start(practice ? PRACTICE.id : picked.id), P, plane, get gates() { return race.gates; }, zone: () => race.zone(), can: k => race.can(k), cam, trick, r, S, T, look: chase.look, eye: chase.eye,
   get s() { const {next, time, pen, meter, clean, tricks, collected: balls, bonus} = race; return {mode: mode(), time, pen, next, meter, clean, tricks, balls, bonus, streak: race.balls.streak, best}; }, set boost(v) { pad.boost = v; }};
 if (!window.__test) { let prev = performance.now(), acc = 0; r.setAnimationLoop(t => { acc += Math.min(.1, (t - prev) / 1000); prev = t; while (acc >= DT) { step(DT); acc -= DT; } engine(P.speed, mode() == 'race' || mode() == 'count'); draw(); }); }

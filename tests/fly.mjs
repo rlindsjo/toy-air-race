@@ -197,6 +197,12 @@ try {
   const held = await mode(); await keys.keyboard.press('Space'); const tapped = await mode(); await keys.keyboard.press('Enter'); const entered = await mode();
   check('Space held or tapped on the result screen does not start a new race, Enter does', held == 'end' && tapped == 'end' && entered == 'count', JSON.stringify({held, tapped, entered}));
 
+  const spooky = await (await browser.newContext()).newPage(), boo = []; spooky.on('pageerror', e => boo.push(e.message)); await spooky.addInitScript(() => { window.__test = 1; });
+  await spooky.goto(url); await spooky.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
+  await spooky.click('#ghost'); await spooky.click('#play'); await spooky.waitForFunction(() => __g.ghostView.view, null, {timeout: 60000});
+  s = await spooky.evaluate(() => { const g = __g; for (let n = 0; g.s.next < 2 && n < 9000; n++) g.step(1 / 90, true); const o = g.ghostView.view.obj, seen = o.visible, away = Math.round(o.position.distanceTo(g.plane.obj.position)); document.getElementById('to-menu').click(); g.step(1 / 90); return {seen, away, gone: !o.visible}; });
+  check('the ghost plane flies ahead, and leaves with the race', s.seen && s.away > 8 && s.away < 32 && s.gone && !boo.length, JSON.stringify(s) + boo.join('; '));
+
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
   await m.tap('#learn');
   s = await m.evaluate(() => { const g = __g; const goTo = () => { for (let k = 0; !(g.gates[g.s.next]?.t == 'loop' && g.zone() == 'early') && k < 12000; k++) g.step(1 / 90, true); g.step(1 / 90); };

@@ -53,6 +53,10 @@ In Xcode, pick your iPhone and press Run. The first time, choose your Apple ID a
 
 A switch on the menu. The plane leans towards the golden line when you are not steering hard, flies a little slower, shows one more gate of balls, reaches further for them, and takes a trick pressed much earlier (a roll also a little late). It keeps its own best scores. The numbers are in `src/data/easy.js`.
 
+## Ghost plane
+
+A switch on the menu. A pale copy of your plane flies a clean run of the track a little ahead of you, however fast you go, tricks included. It is the autopilot's flight, recorded when the race starts.
+
 ## Adding and changing things
 
 The races, easiest first: Lagoon cruise, Long reef, Harbour hop, Island race, Grand circuit, Slalom sprint, Air circus, Quick hands, Aerobatics and Island marathon (the order in `src/data/tracks/index.js`).
