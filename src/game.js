@@ -180,7 +180,8 @@ const pad = controls({
   trick, note: text => say(text, 'note'), restart: () => { if (mode() != 'menu') start(); }, togglePause: () => pause(!paused), pause: () => pause(true), inverted: () => invert,
 });
 for (const [id, t] of [['play', () => picked.id], ['learn', () => PRACTICE.id], ['again', () => picked.id], ['restart', () => race.track.id]]) $(id).addEventListener('click', e => { e.currentTarget.blur(); start(t()); });
-$('b-pause').addEventListener('click', () => pause(true)); $('go-on').addEventListener('click', () => pause(false)); $('to-menu').addEventListener('click', menu); $('e-menu').addEventListener('click', menu);
+// on touch, a click only comes from the first finger down, so act on the press: the other thumb may be steering
+for (const type of ['pointerdown', 'click']) $('b-pause').addEventListener(type, () => pause(true)); $('go-on').addEventListener('click', () => pause(false)); $('to-menu').addEventListener('click', menu); $('e-menu').addEventListener('click', menu);
 $('invert').checked = invert; $('invert').addEventListener('change', e => { invert = e.target.checked; store.set('invert', invert); });
 $('sound').checked = !store.get('mute', false); setMuted(!$('sound').checked); $('sound').addEventListener('change', e => { setMuted(!e.target.checked); store.set('mute', !e.target.checked); });
 $('vibrate-row').hidden = !haptics.available;

@@ -239,6 +239,11 @@ try {
   await m.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); window.touches = []; for (const t of ['touchstart', 'touchend']) addEventListener(t, e => touches.push(e.defaultPrevented)); window.presses = 0; document.getElementById('b-boost').addEventListener('pointerdown', () => presses++); });
   await m.tap('#b-boost'); s = await m.evaluate(() => ({touches, presses}));
   check('a touch on the controls cannot start iOS gestures, and still presses', s.touches.length >= 2 && s.touches.every(Boolean) && s.presses == 1, JSON.stringify(s));
+  await m.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); });
+  const fingers = await m.context().newCDPSession(m), thumb = {x: 90, y: 270, id: 1}, button = await m.locator('#b-pause').boundingBox();
+  const other = {x: button.x + button.width / 2, y: button.y + button.height / 2, id: 2}, send = (type, touchPoints) => fingers.send('Input.dispatchTouchEvent', {type, touchPoints});
+  await send('touchStart', [thumb]); await send('touchStart', [thumb, other]); await send('touchEnd', [thumb]); await send('touchEnd', []);
+  check('pause works while the other thumb is steering', await m.isVisible('#pause') && button.width >= 60, `${button.width} px`);
   check('no script errors on phone', !phone.errors.length, phone.errors.join('; '));
 
   await page.evaluate(() => { const g = __g; g.start(false); for (let k = 0; !(g.s.next == 4) && k < 9000; k++) g.step(1 / 90, true); for (let i = 0; i < 40; i++) g.step(1 / 90, true); g.draw(); }); await page.screenshot({path: shots + 'desktop-race.png'});
