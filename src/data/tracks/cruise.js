@@ -1,6 +1,6 @@
 // The gentlest course: wide turns, lots of room, no tricks. See race.js for the letters.
 export default {
-  id: 'cruise', kind: 'race', name: 'Lagoon cruise',
+  id: 'cruise', kind: 'race', name: 'Lagoon cruise', section: 'Easy',
   medals: {gold: 7500, silver: 6500, bronze: 5200},
   gates: [
     {t: 'gate',   d: 120, a: 0},

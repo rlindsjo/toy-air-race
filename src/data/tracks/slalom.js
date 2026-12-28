@@ -1,6 +1,6 @@
 // Short distances and quick changes of side: little time between one gate and the next. See race.js for the letters.
 export default {
-  id: 'slalom', kind: 'race', name: 'Slalom sprint',
+  id: 'slalom', kind: 'race', name: 'Slalom sprint', section: 'Medium',
   medals: {gold: 8000, silver: 7000, bronze: 5700},
   gates: [
     {t: 'gate',   d: 100, a: 0},

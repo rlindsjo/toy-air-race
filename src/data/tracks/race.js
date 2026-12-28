@@ -6,7 +6,7 @@
 //        right / left (pass one pylon on that side), finish
 //        loop (fly under the bar and loop around it), roll (barrel roll around a floating pole)
 export default {
-  id: 'race', kind: 'race', name: 'Island race',
+  id: 'race', kind: 'race', name: 'Island race', section: 'Medium',
   medals: {gold: 7300, silver: 6300, bronze: 5000}, // points
   gates: [
     {t: 'gate',   d: 110, a: 0},

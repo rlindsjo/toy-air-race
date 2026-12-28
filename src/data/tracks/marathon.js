@@ -1,6 +1,6 @@
 // The long one: forty gates and ten tricks in sweeping curves. See race.js for the letters.
 export default {
-  id: 'marathon', kind: 'race', name: 'Island marathon',
+  id: 'marathon', kind: 'race', name: 'Island marathon', section: 'Hard',
   par: 230, // seconds the time bonus counts down from
   medals: {gold: 21000, silver: 18100, bronze: 14300}, // points
   gates: [

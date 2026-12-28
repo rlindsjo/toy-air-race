@@ -1,6 +1,6 @@
 // Half the gates want a trick: loops and rolls take turns. See race.js for the letters.
 export default {
-  id: 'circus', kind: 'race', name: 'Air circus',
+  id: 'circus', kind: 'race', name: 'Air circus', section: 'Tricks',
   par: 130, // seconds the time bonus counts down from
   medals: {gold: 12700, silver: 10900, bronze: 8600}, // points
   gates: [

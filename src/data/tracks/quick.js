@@ -1,6 +1,6 @@
 // The quickest reactions: up, down and sideways close after one another. See race.js for the letters.
 export default {
-  id: 'quick', kind: 'race', name: 'Quick hands',
+  id: 'quick', kind: 'race', name: 'Quick hands', section: 'Hard',
   medals: {gold: 8100, silver: 7100, bronze: 5800},
   gates: [
     {t: 'gate',   d: 100, a: 0},

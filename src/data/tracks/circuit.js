@@ -1,6 +1,6 @@
 // Forty gates in wide curves. See race.js for the letters.
 export default {
-  id: 'circuit', kind: 'race', name: 'Grand circuit',
+  id: 'circuit', kind: 'race', name: 'Grand circuit', section: 'Medium',
   par: 210, // seconds the time bonus counts down from
   medals: {gold: 16600, silver: 14300, bronze: 11300}, // points
   gates: [

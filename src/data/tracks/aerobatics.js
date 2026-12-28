@@ -1,6 +1,6 @@
 // Trick after trick, with a short breath between some. See race.js for the letters.
 export default {
-  id: 'aerobatics', kind: 'race', name: 'Aerobatics',
+  id: 'aerobatics', kind: 'race', name: 'Aerobatics', section: 'Tricks',
   par: 180, // seconds the time bonus counts down from
   medals: {gold: 19400, silver: 16700, bronze: 13200}, // points
   gates: [

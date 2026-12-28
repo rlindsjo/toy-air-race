@@ -1,6 +1,6 @@
 // Every kind of item once or twice, still with time to think. See race.js for the letters.
 export default {
-  id: 'harbour', kind: 'race', name: 'Harbour hop',
+  id: 'harbour', kind: 'race', name: 'Harbour hop', section: 'Easy',
   medals: {gold: 7600, silver: 6600, bronze: 5300},
   gates: [
     {t: 'gate',   d: 110, a: 0},

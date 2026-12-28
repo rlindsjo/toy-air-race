@@ -1,6 +1,6 @@
 // Long sweeping curves and plenty of gates, no tricks. See race.js for the letters.
 export default {
-  id: 'reef', kind: 'race', name: 'Long reef',
+  id: 'reef', kind: 'race', name: 'Long reef', section: 'Easy',
   par: 195, // seconds the time bonus counts down from
   medals: {gold: 16300, silver: 14000, bronze: 11100}, // points
   gates: [
