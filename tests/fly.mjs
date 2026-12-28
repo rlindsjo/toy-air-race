@@ -117,8 +117,9 @@ try {
   // a new player starts on the first race, and can step through them all
   const fresh = await (await browser.newContext()).newPage(); await fresh.addInitScript(() => { window.__test = 1; });
   await fresh.goto(url); await fresh.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
-  const listed = []; for (let i = 0; i < 5; i++) { listed.push(await fresh.textContent('#track-name')); await fresh.click('#track-next'); }
+  const listed = [], sizes = []; for (let i = 0; i < 5; i++) { listed.push(await fresh.textContent('#track-name')); sizes.push(await fresh.textContent('#track-info')); await fresh.click('#track-next'); }
   check('the menu lists the races, easiest first', listed.join() == 'Lagoon cruise,Harbour hop,Island race,Slalom sprint,Quick hands', listed.join());
+  check('each race says how many gates and tricks it has', sizes[0] == '8 gates · no tricks' && sizes[2] == '18 gates · 3 tricks', sizes.join(' | '));
   await fresh.screenshot({path: shots + 'menu-tracks.png'});
 
   s = await page.evaluate(async () => {

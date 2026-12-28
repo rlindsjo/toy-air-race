@@ -9,6 +9,7 @@ import {Race, RUN_IN} from './core/race.js';
 import {pilot} from './core/pilot.js';
 import {ground} from './core/islands.js';
 import {SCORING} from './data/scoring.js';
+import {ITEMS} from './data/items.js';
 import {buildWorld, Bits} from './view/world.js';
 import {RED, CREAM, YELLOW, GREEN, BLUE} from './view/looks.js';
 import {Flight} from './core/flight.js';
@@ -177,11 +178,16 @@ $('easy').checked = easy;
 $('easy').addEventListener('change', e => { easy = e.target.checked; store.set('easy', easy); best = store.get(bestKey(picked), null); bestLine(); });
 function bestLine() { const gold = `Gold: ${num(picked.medals.gold)} points`; $('m-best').textContent = best === null ? gold : `Your best: ${num(best)}. ${gold}`; }
 // the track picker shows only when there is more than one race to pick from
+// how long a track is, and how many of its gates want a trick
+function showTrack() {
+  const tricks = picked.gates.filter(g => ITEMS[g.t].trick).length;
+  $('track-name').textContent = picked.name; $('track-info').textContent = `${picked.gates.length} gates · ${tricks ? `${tricks} trick${tricks > 1 ? 's' : ''}` : 'no tricks'}`;
+}
 function pickTrack(step) {
   picked = RACES[(RACES.indexOf(picked) + step + RACES.length) % RACES.length]; localStorage.setItem('tar-track', picked.id);
-  best = store.get(bestKey(picked), null); $('track-name').textContent = picked.name; menu();
+  best = store.get(bestKey(picked), null); showTrack(); menu();
 }
-$('track-pick').hidden = RACES.length < 2; $('track-name').textContent = picked.name;
+$('track-pick').hidden = RACES.length < 2; showTrack();
 $('track-prev').addEventListener('click', () => pickTrack(-1)); $('track-next').addEventListener('click', () => pickTrack(1));
 
 // only iPhones and iPads say false here, and only in the browser: started from the Home Screen it is true
