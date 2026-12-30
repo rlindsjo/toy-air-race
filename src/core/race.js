@@ -39,7 +39,8 @@ export class Race {
   }
 
   // ---- tricks. One per gate: after a trick the trick button stays locked until you clear another gate.
-  // At a trick sign you can press early, and the trick starts by itself at the right spot.
+  // At a trick sign you fly it yourself: nose up for a loop, or push to the side you roll to. You can press early,
+  // and the trick starts by itself at the right spot.
   get slack() { return this.easy ? EASY : NORMAL; }
   zone(g = this.gates[this.next]) { return this.flight.trick ? '' : rules.zone(g, this.flight, this.slack); }
   can(kind) {
@@ -52,14 +53,24 @@ export class Race {
       if (this.phase == 'race' && !this.flight.trick && !this.queued) this.emit('refused', {text: this.practice || g.trick ? g.trick == kind ? 'Closer first' : 'Not here' : 'Clear a gate first'});
       return;
     }
-    if (this.gates[this.next].trick) this.queued = {kind, dir};
+    const sign = this.gates[this.next].trick;
+    if (sign && !(sign == 'loop' ? dir > 0 : dir)) return this.emit('refused', {text: sign == 'loop' ? 'Nose up for a loop' : 'Left or right for a roll'});
+    if (sign) this.queued = {kind, dir};
     else if (kind == 'loop' && dir < 0 && !this.flight.roomBelow()) this.emit('refused', {text: 'Too low: climb first'});
     else { this.lock = this.next; this.flight.start(kind, dir || 1); this.emit('trick'); }
   }
   fire() { // starts a queued trick once the plane reaches the obstacle
     if (!this.queued) return; const g = this.gates[this.next], z = this.zone(g); if (z == 'early' || (z == 'off' && this.slack.wait)) return;
     const q = this.queued; this.queued = null; if (z != 'now') return;
-    const over = rules.local(g, this.flight).r > 0 ? -1 : 1; this.flight.start(q.kind, q.dir || over, g); this.emit('trick');
+    this.flight.start(q.kind, q.dir, g); this.emit('trick');
+  }
+  /** While a press waits for its spot, the push that asked for the trick must not also steer the plane out of place. */
+  settle(c) {
+    const {kind, dir} = this.queued, P = this.flight, g = this.gates[this.next];
+    if (kind == 'loop') return {...c, y: Math.min(c.y, 0)};
+    if (c.x * dir < 0) return c; // steering the other way still counts
+    const off = Math.atan2(Math.sin(g.h - P.h), Math.cos(g.h - P.h));
+    return {...c, x: Math.max(-1, Math.min(1, -off * 2.6))}; // line up with the pole
   }
 
   // ---- mistakes
@@ -132,10 +143,10 @@ export class Race {
       if (this.count <= 0) { this.phase = 'race'; this.emit('go'); } else if (Math.ceil(this.count) != before) this.emit('count', {n: Math.ceil(this.count)});
       P.step(dt, 0, 0, false); this.balls.step(P, this.next); this.boosting = false; return dt;
     }
-    const racing = this.phase == 'race', c = racing ? this.assist(input) : this.phase == 'end' ? {x: .25, y: P.y < 16 ? .4 : 0} : pilot(this);
+    const racing = this.phase == 'race'; let c = racing ? this.assist(input) : this.phase == 'end' ? {x: .25, y: P.y < 16 ? .4 : 0} : pilot(this);
     this.boosting = racing && c.boost && this.meter > 0; if (this.boosting) this.meter = Math.max(0, this.meter - BOOST.burn * dt);
-    if (c.trick) { if (racing) this.trick(c.trick); else P.start(c.trick, c.trick == 'roll' ? -1 : 1, this.gates[this.next]); }
-    if (racing) this.fire();
+    if (c.trick) { if (racing) this.trick(c.trick, c.dir); else P.start(c.trick, c.trick == 'roll' ? -1 : 1, this.gates[this.next]); }
+    if (racing) { this.fire(); if (this.queued) c = this.settle(c); }
     const done = P.step(dt, c.x, c.y, this.boosting);
     if (racing) {
       this.time += dt;

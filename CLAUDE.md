@@ -7,6 +7,7 @@ A short browser air race: a cartoon toy Spitfire flies a timed course of pylons,
 - **Style:** chubby, rounded toy planes in bright flat colours, with wings that flex and bodies that stretch and squash. The owner called this style perfect, so keep it.
 - **Never delete or replace existing planes.** New planes are added beside the seven in `planes/`.
 - **Tricks go around obstacles,** and can't be repeated in a row: one trick per gate, then the trick button locks until the next gate is cleared.
+- **The player flies each trick.** At a sign, Trick only works with the matching push: nose up for a loop, left or right for a roll.
 - **It must be obvious how to fly each gate correctly.** The first version was unclear, which is why the golden line, the prompt at the top, explained mistakes and the practice flight exist. Any new obstacle needs all four.
 - **Inspired by air racing, not a copy.** No Red Bull name, logo, gate designs or other real race branding.
 - **The two German planes carry invented toy roundels.** Keep real wartime markings off them.

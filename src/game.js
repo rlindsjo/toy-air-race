@@ -166,7 +166,8 @@ function draw() {
 }
 const coarse = matchMedia('(any-pointer:coarse)').matches; let shown = '';
 function hud() {
-  const {gates, next, queued, pen, practice} = race, g = gates[Math.min(next, gates.length - 1)], z = race.zone(g), hot = !!g.trick && !queued && /early|now/.test(z), key = g.trick == 'loop' ? ['Tap Loop now!', 'Press F now!'] : ['Tap Roll now!', 'Press F now!'];
+  const {gates, next, queued, pen, practice} = race, g = gates[Math.min(next, gates.length - 1)], z = race.zone(g), hot = !!g.trick && !queued && /early|now/.test(z);
+  const key = g.trick == 'loop' ? [`Stick ${invert ? 'down' : 'up'} + Loop now!`, `Press ${invert ? '↓' : '↑'} + F now!`] : ['Stick sideways + Roll now!', 'Press ← or → + F now!'];
   const text = P.trick?.around ? 'Hold on!' : queued ? 'Ready…' : hot ? key[coarse ? 0 : 1] : z == 'off' ? g.t == 'loop' ? 'Lower! Get under the bar' : 'Closer to the pole' : g.item.task;
   if (text != shown) { shown = $('task').textContent = text; } $('task').className = hot || queued || P.trick?.around ? 'hot' : '';
   const b = $('b-trick'), label = hot ? g.trick == 'loop' ? 'Loop' : 'Roll' : 'Trick'; if (b.textContent != label) b.textContent = label; // at a sign it names the trick

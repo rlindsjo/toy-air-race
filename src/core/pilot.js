@@ -13,5 +13,6 @@ export function pilot({gates, next, flight: P, balls}, follow = true) {
   const ball = follow && (g.swirl || g.via) && balls.dots.find(q => q.swirl && q.i == g.i && (q.x - g.x) * g.fx + (q.z - g.z) * g.fz > at.f + 9);
   if (ball) [tx, tz] = [ball.x, ball.z];
   const d = Math.hypot(tx - P.x, tz - P.z), turn = wrap(Math.atan2(tx - P.x, tz - P.z) - P.h);
-  return {x: clamp(-turn * 2.6, -1, 1), y: clamp(Math.atan2((ball && g.via ? ball.y : g.aimY) - P.y, Math.max(d, 9)) / TUNE.climb * 1.5, -1, 1), boost: false, trick: !P.trick && rules.zone(g, P) == 'now' ? g.trick : ''};
+  return {x: clamp(-turn * 2.6, -1, 1), y: clamp(Math.atan2((ball && g.via ? ball.y : g.aimY) - P.y, Math.max(d, 9)) / TUNE.climb * 1.5, -1, 1), boost: false, trick: !P.trick && rules.zone(g, P) == 'now' ? g.trick : '',
+    dir: g.trick == 'roll' && at.r > 0 ? -1 : 1}; // which way to push: nose up for a loop, over the pole for a roll
 }

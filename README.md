@@ -109,8 +109,9 @@ The planes on the menu are listed in `src/data/planes.js`. They all fly the same
 - Follow the golden balls. Each one adds a little boost. Where they swirl, each one also gives a burst of speed.
 - The score is in points: 100 for every second under 90 (penalties count), 10 for each ball, and 100 more for every 10 balls in a row.
 - Pink balls are collected by flying the trick, rolling either way.
-- On a keyboard, F does the trick at a sign. Elsewhere, hold left or right to roll, nose up to loop, or nose down for an inverted loop (you need some height), and press F. Space boosts.
-- On a phone, the Trick button does the trick at a sign. Elsewhere it rolls, or loops the way the stick pushes the nose: up, or down for an inverted loop.
+- On a keyboard, hold left or right to roll, nose up to loop, or nose down for an inverted loop (you need some height), and press F. Space boosts.
+- On a phone, hold the stick the same way and tap Trick. Away from signs, a centred stick rolls.
+- At a sign only that sign's trick works: nose up for a loop, left or right for a roll, which rolls the way you push. Anything else says what to do and costs nothing.
 - Pink signs are trick obstacles: fly under the LOOP bar and loop around it, or barrel roll around the ROLL pole. Press early and the trick starts at the right spot. A clean one fills half the boost meter.
 - One trick per gate: tricks stay locked until the next gate is cleared.
 - Practice flight has one of everything, with no clock. A mistake means another try.

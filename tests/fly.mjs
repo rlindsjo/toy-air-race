@@ -98,9 +98,9 @@ try {
   check('F with nose down loops downwards', s.down && s.low < 14, JSON.stringify(s));
   for (const kind of ['loop', 'roll']) {
     await page.evaluate(kind => { const g = __g; g.start(false); for (let i = 0; !(g.gates[g.s.next].t == kind && g.zone() == 'now') && i < 9000; i++) g.step(1 / 90, true); }, kind);
-    await k.press('f');
+    await press(kind == 'loop' ? 'ArrowUp' : 'ArrowRight');
     s = await page.evaluate(() => { const g = __g, n = g.s.next, t = g.s.tricks; for (let i = 0; g.s.next == n && i < 900; i++) g.step(1 / 90); return g.s.tricks - t; });
-    check(`F at a ${kind.toUpperCase()} sign does that trick`, s == 1);
+    check(`F and an arrow at a ${kind.toUpperCase()} sign does that trick`, s == 1);
   }
 
   const names = [];
@@ -227,8 +227,10 @@ try {
     goTo(); const n = g.s.next; let again = false; for (let i = 0; i < 90 * 7; i++) { g.step(1 / 90); again ||= /Try again/.test(document.getElementById('say').textContent); } const stayed = g.s.next == n, pen = g.s.pen; goTo(); g.draw(); return {again, stayed, pen}; });
   check('a mistake in practice means another try', s.again && s.stayed && s.pen == 0, JSON.stringify(s));
   await m.screenshot({path: shots + 'phone-loop.png'});
-  const label = await m.textContent('#b-trick'); await m.tap('#b-trick', {force: true}); s = await m.evaluate(() => { const t = __g.s.tricks; for (let i = 0; i < 400; i++) __g.step(1 / 90); return __g.s.tricks - t; });
-  check('the Trick button names and does the trick at a sign', label == 'Loop' && s == 1, label);
+  const label = await m.textContent('#b-trick'), prompt = await m.textContent('#task');
+  await m.evaluate(() => { const pad = document.getElementById('pad'); pad.setPointerCapture = () => {}; for (const [type, y] of [['pointerdown', 600], ['pointermove', 550]]) pad.dispatchEvent(new PointerEvent(type, {pointerId: 7, clientX: 100, clientY: y, bubbles: true})); });
+  await m.tap('#b-trick', {force: true}); await m.evaluate(() => document.getElementById('pad').dispatchEvent(new PointerEvent('pointerup', {pointerId: 7, bubbles: true}))); s = await m.evaluate(() => { const t = __g.s.tricks; for (let i = 0; i < 400; i++) __g.step(1 / 90); return __g.s.tricks - t; });
+  check('the Trick button names and does the trick at a sign', label == 'Loop' && /Stick up/.test(prompt) && s == 1, `${label}, ${prompt}, ${s}`);
   const stick = {};
   for (const [name, dx, dy] of [['neutral', 0, 0], ['left', -50, 0], ['up', 0, -50], ['down', 0, 50]]) {
     await m.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); __g.P.y = 25; });

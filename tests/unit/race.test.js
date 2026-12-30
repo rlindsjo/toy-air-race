@@ -5,6 +5,7 @@ import {Flight} from '../../src/core/flight.js';
 import {TRACKS, track} from '../../src/data/tracks/index.js';
 import {SCORING} from '../../src/data/scoring.js';
 import {flyTrack} from '../headless.js';
+import {pilot} from '../../src/core/pilot.js';
 
 for (const t of TRACKS) test(`${t.name}: the autopilot can fly it cleanly`, () => {
   const {race, events} = flyTrack(t);
@@ -43,6 +44,31 @@ test('too low for an inverted loop: it says so, and the trick is not used up', (
   assert.equal(race.events.at(-1).text, 'Too low: climb first');
   race.flight.y = 25; race.trick('loop', -1);
   assert.ok(race.flight.trick.down);
+});
+
+// Fly to the first sign of a kind, push the stick and press, and keep pushing for a while
+function atSign(kind, push, holdFor = 1) {
+  const race = new Race(track('practice'), new Flight()); race.start();
+  const step = input => race.step(1 / 90, input);
+  while (race.phase == 'count') step();
+  for (let i = 0; !(race.gates[race.next].t == kind && race.zone() == 'early') && i < 90 * 60; i++) step(pilot(race));
+  const at = race.next, idle = {x: 0, y: 0, manual: true}, held = {...idle, ...push};
+  for (let i = 0; i < 27; i++) step(held);
+  race.events.length = 0; race.trick(kind, push.x ?? push.y);
+  for (let i = 0; i < 90 * holdFor; i++) step(held);
+  for (let i = 0; race.next == at && i < 900; i++) step(idle);
+  return {race, events: race.events.map(e => e.type)};
+}
+for (const [name, kind, push] of [['nose up for a loop', 'loop', {y: 1}], ['left for a roll', 'roll', {x: -1}], ['right for a roll', 'roll', {x: 1}]])
+  test(`at a sign, ${name}: holding it does not spoil the trick`, () => assert.ok(atSign(kind, push).events.includes('rounded')));
+test('at a sign, the wrong way only says what to do', () => {
+  for (const [kind, push, text] of [['loop', {y: -1}, 'Nose up for a loop'], ['roll', {x: 0}, 'Left or right for a roll']]) {
+    const race = new Race(track('practice'), new Flight()); race.start();
+    while (race.phase == 'count') race.step(1 / 90);
+    for (let i = 0; !(race.gates[race.next].t == kind && race.zone() == 'early') && i < 90 * 60; i++) race.step(1 / 90, pilot(race));
+    race.events.length = 0; race.trick(kind, push.x ?? push.y);
+    assert.equal(race.queued, null); assert.equal(race.events[0].text, text);
+  }
 });
 
 test('a long track can set its own target time', () => {

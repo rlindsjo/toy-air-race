@@ -9,12 +9,12 @@ export function controls(game) {
 
   const nose = up => game.inverted() ? -up : up; // above 0 when this way of pushing raises the nose
 
-  // The one trick key. At a sign it does that sign's trick. Elsewhere the held arrow picks: nose up loops, nose down loops
+  // The one trick key. At a sign it asks for that sign's trick, the way the arrows for it point. Elsewhere the held arrow picks: nose up loops, nose down loops
   // downwards (an inverted loop), left or right rolls.
   function trickKey() {
-    if (game.sign()) return game.trick(game.sign());
     const dir = held('ArrowRight', 'KeyD') - held('ArrowLeft', 'KeyA');
     const up = nose(held('ArrowUp', 'KeyW') - held('ArrowDown', 'KeyS'));
+    if (game.sign()) return game.trick(game.sign(), game.sign() == 'loop' ? up : dir);
     if (up) game.trick('loop', up); else if (dir) game.trick('roll', dir); else if (game.flying()) game.note('Hold an arrow too');
   }
   addEventListener('keydown', e => {
@@ -36,11 +36,12 @@ export function controls(game) {
 
   const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on(); }); if (off) for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, off); };
   hold('b-boost', () => boostHeld = true, () => boostHeld = false);
-  // The one trick button. At a sign it does that sign's trick. Elsewhere it rolls (the way the stick leans), or loops the way the stick
+  // The one trick button. At a sign it asks for that sign's trick, the way the stick leans for it. Elsewhere it rolls (the way the stick leans), or loops the way the stick
   // pushes the nose.
   hold('b-trick', () => {
-    if (game.sign()) return game.trick(game.sign());
-    if (Math.abs(stick.y) > .5 && Math.abs(stick.y) > Math.abs(stick.x)) game.trick('loop', Math.sign(nose(stick.y))); else game.trick('roll', stick.x < -.3 ? -1 : stick.x > .3 ? 1 : 0);
+    const side = stick.x < -.3 ? -1 : stick.x > .3 ? 1 : 0, up = Math.abs(stick.y) > .3 ? Math.sign(nose(stick.y)) : 0;
+    if (game.sign()) return game.trick(game.sign(), game.sign() == 'loop' ? up : side);
+    if (Math.abs(stick.y) > .5 && Math.abs(stick.y) > Math.abs(stick.x)) game.trick('loop', Math.sign(nose(stick.y))); else game.trick('roll', side);
   });
   // iOS shows a magnifying glass under a finger that rests or double-taps. Only refusing the touch itself stops it;
   // the stick and buttons listen to pointer events, which still arrive.

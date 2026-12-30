@@ -20,7 +20,7 @@ export function pressAt(t, kind, ahead, easy) {
     return {x: Math.max(-1, Math.min(1, -turn * 2.6)), y: Math.max(-1, Math.min(1, (g.aimY - P.y) / 6)), boost: false, trick: ''};
   };
   for (let n = 0; n < 90 * 200 && !(race.next == i && rules.local(race.gates[i], race.flight).f > -ahead); n++) race.step(1 / 90, race.phase == 'race' ? steer() : undefined);
-  race.events.length = 0; race.trick(kind);
+  race.events.length = 0; race.trick(kind, 1);
   for (let n = 0; n < 90 * 20 && race.next == i; n++) race.step(1 / 90, steer());
   return race.events.map(e => e.type);
 }
