@@ -240,6 +240,12 @@ try {
       const r = __g.P.trick ? `${__g.P.trick.kind} ${__g.P.trick.dir}` : 'none'; at('pointerup', 100, 600); return r; }, [dx, dy]);
   }
   check('away from signs, the stick picks the trick', stick.neutral == 'roll 1' && stick.left == 'roll -1' && stick.up == 'loop 1' && stick.down == 'loop -1', JSON.stringify(stick));
+  s = await m.evaluate(() => { const pad = document.getElementById('pad'), at = (type, pointerId, x) => pad.dispatchEvent(new PointerEvent(type, {pointerId, clientX: x, clientY: 600, bubbles: true}));
+    pad.setPointerCapture = () => {}; __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true);
+    const steer = () => { const h = __g.P.h; for (let i = 0; i < 45; i++) __g.step(1 / 90); return Math.sign(+(__g.P.h - h).toFixed(1)); };
+    at('pointerdown', 7, 100); at('pointermove', 7, 150); const first = steer(); // and its lift is never reported
+    at('pointerdown', 9, 100); at('pointermove', 9, 50); const next = steer(); at('pointerup', 9, 50); steer(); return {first, next, after: steer()}; });
+  check('a touch that never lifts does not leave the stick stuck', s.first == -1 && s.next == 1 && s.after == 0, JSON.stringify(s));
   // a notch and home bar, as on an iPhone held sideways
   await m.setViewportSize({width: 780, height: 360});
   s = await m.evaluate(() => { const style = document.documentElement.style; style.setProperty('--sl', '50px'); style.setProperty('--sr', '50px'); style.setProperty('--sb', '21px'); __g.start(false); __g.draw();

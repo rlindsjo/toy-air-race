@@ -30,11 +30,12 @@ export function controls(game) {
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { release(); game.pause(); }); document.addEventListener('visibilitychange', () => document.hidden && game.pause());
 
   const pad = $('pad'), R = 56;
-  pad.addEventListener('pointerdown', e => { if (stick.id !== null) return; pad.setPointerCapture(e.pointerId); const b = pad.getBoundingClientRect(); stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; const q = $('base'); q.classList.add('on'); q.style.left = e.clientX - b.left + 'px'; q.style.top = e.clientY - b.top + 'px'; });
+  // The newest touch takes the stick: should a phone never report the last one lifting, it must not stay held.
+  pad.addEventListener('pointerdown', e => { $('knob').style.transform = ''; stick.x = stick.y = 0; pad.setPointerCapture(e.pointerId); const b = pad.getBoundingClientRect(); stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; const q = $('base'); q.classList.add('on'); q.style.left = e.clientX - b.left + 'px'; q.style.top = e.clientY - b.top + 'px'; });
   pad.addEventListener('pointermove', e => { if (e.pointerId != stick.id) return; let x = e.clientX - stick.ox, y = e.clientY - stick.oy; const d = Math.hypot(x, y), m = d > R ? R / d : 1; x *= m; y *= m; $('knob').style.transform = `translate(${x}px,${y}px)`; const curve = v => Math.sign(v) * Math.abs(v) ** 1.3; stick.x = curve(x / R); stick.y = -curve(y / R); });
-  const lift = e => { if (e.pointerId != stick.id) return; stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; const q = $('base'); q.classList.remove('on'); q.style.left = q.style.top = ''; }; pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
+  const lift = e => { if (e.pointerId != stick.id) return; stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; const q = $('base'); q.classList.remove('on'); q.style.left = q.style.top = ''; }; pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift); pad.addEventListener('lostpointercapture', lift);
 
-  const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on(); }); if (off) for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, off); };
+  const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on(); }); if (off) for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, off); };
   hold('b-boost', () => boostHeld = true, () => boostHeld = false);
   // The one trick button. At a sign it asks for that sign's trick, the way the stick leans for it. Elsewhere it rolls (the way the stick leans), or loops the way the stick
   // pushes the nose.
