@@ -23,7 +23,7 @@ The game is only static files, so any web server can host it. From this folder:
 
 ## On a phone
 
-On an iPhone, in the browser and in the app, the game is only played sideways: held upright it says to turn the phone (and that rotation may be locked) and waits, pausing a race under way. In Safari it first says how to keep it on the Home Screen.
+On an iPhone the game is only played sideways. The app is locked to landscape; in the browser, held upright it says to turn the phone (and that rotation may be locked) and waits, pausing a race under way. In Safari it first says how to keep it on the Home Screen.
 
 On an iPhone, open the game in Safari and choose Share, then **Add to Home Screen**. Started from that icon it runs without Safari's bars. It still needs a network connection, and it keeps its own best score and settings, separate from Safari's.
 
@@ -93,7 +93,7 @@ The autopilot flies it and reports the time, points, balls and any gate it could
 - `src/core/analyze.js`: flies a track and times the ways through
 - `tools/editor/`: the track editor
 - `src/view/controls.js`: keyboard, thumb stick and buttons
-- `src/view/iphone.js`: the notice on an iPhone: turn sideways and, in the browser, Home Screen
+- `src/view/iphone.js`: the notice an iPhone browser shows: Home Screen, and turn sideways
 - `src/view/haptics.js`: what you feel in the app when you hit something
 - `src/view/spray.js`: the spray when flying low
 - `src/view/camera.js`: the camera that follows the plane

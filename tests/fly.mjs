@@ -166,13 +166,6 @@ try {
     const again = await turn(750, 340);
     check('an iPhone browser asks to be turned sideways, and waits', upright == '110' && sideways == '011' && gone && held && again == '000' && await p.isVisible('#go-on'), JSON.stringify({upright, sideways, gone, held, again})); }
 
-  { const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
-    const p = await (await browser.newContext({userAgent, viewport: {width: 390, height: 700}, hasTouch: true, isMobile: true})).newPage();
-    await p.addInitScript(() => { window.__test = 1; window.Capacitor = {}; Object.defineProperty(navigator, 'standalone', {get: () => false}); });
-    await p.goto(url); await p.waitForFunction(() => window.__g, null, {timeout: 60000});
-    const turn = await p.isVisible('#n-turn'), save = await p.isVisible('#n-save'); await p.setViewportSize({width: 750, height: 340}); await p.waitForTimeout(100);
-    check('the iPhone app asks to be turned sideways, and nothing else', turn && !save && !await p.isVisible('#notice'), JSON.stringify({turn, save})); }
-
   const mine = await (await browser.newContext()).newPage();
   await mine.addInitScript(() => { window.__test = 1; localStorage.setItem('tar-draft', JSON.stringify({id: 'draft', kind: 'race', name: 'My draft', medals: {gold: 3, silver: 2, bronze: 1}, gates: [{t: 'gate', d: 110, a: 0}, {t: 'finish', d: 90, a: 10, via: [[.5, 6, 0]]}]})); });
   await mine.goto(url + '?draft'); await mine.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
