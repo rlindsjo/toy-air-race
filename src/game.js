@@ -22,6 +22,7 @@ import {Haptics} from './view/haptics.js';
 import {controls} from './view/controls.js';
 import {TUNE} from './data/physics.js';
 import {startSound, engine, sfx, setMuted, muted} from './view/sound.js';
+import {iphoneNotice} from './view/iphone.js';
 const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const store = {get(k, d) { try { return JSON.parse(localStorage.getItem('tar-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('tar-' + k, JSON.stringify(v)); } catch {} }};
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -217,6 +218,7 @@ function view(id) {
 }
 for (const v of ['help', 'settings']) $(`b-${v}`).addEventListener('click', () => view($(v).hidden ? v : ''));
 
+iphoneNotice(() => pause(true));
 // only iPhones and iPads say false here, and only in the browser: started from the Home Screen it is true
 $('m-install').hidden = !(!window.Capacitor && navigator.standalone === false && matchMedia('(pointer:coarse)').matches);
 bestLine(); react(); snap(); $('load').hidden = true; $('play').disabled = $('learn').disabled = false; if (!trained) { $('learn').classList.add('go'); $('play').classList.remove('go'); } screen('menu');

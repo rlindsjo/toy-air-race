@@ -153,6 +153,19 @@ try {
   s = {safari: await hint(false), installed: await hint(true), other: await hint(null), app: await hint(false, true)};
   check('only iPhone Safari is told about the Home Screen', s.safari && !s.installed && !s.other && !s.app, JSON.stringify(s));
 
+  { const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+    const p = await (await browser.newContext({userAgent, viewport: {width: 390, height: 700}, hasTouch: true, isMobile: true})).newPage();
+    await p.addInitScript(() => { window.__test = 1; Object.defineProperty(navigator, 'standalone', {get: () => false}); });
+    await p.goto(url); await p.waitForFunction(() => window.__g, null, {timeout: 60000});
+    const see = async () => `${+await p.isVisible('#n-turn')}${+await p.isVisible('#n-save')}${+await p.isVisible('#n-ok')}`;
+    const turn = async (width, height) => { await p.setViewportSize({width, height}); await p.waitForTimeout(100); return see(); };
+    const upright = await see(); await p.screenshot({path: shots + 'iphone-upright.png'});
+    const sideways = await turn(750, 340); await p.screenshot({path: shots + 'iphone-sideways.png'});
+    await p.click('#n-ok'); const gone = !await p.isVisible('#notice');
+    await p.click('#play'); await turn(390, 700); const held = await p.evaluate(() => { const t = __g.s.time; for (let i = 0; i < 600; i++) __g.step(1 / 90, true); return __g.s.mode == 'pause' && __g.s.time == t; });
+    const again = await turn(750, 340);
+    check('an iPhone browser asks to be turned sideways, and waits', upright == '110' && sideways == '011' && gone && held && again == '000' && await p.isVisible('#go-on'), JSON.stringify({upright, sideways, gone, held, again})); }
+
   const mine = await (await browser.newContext()).newPage();
   await mine.addInitScript(() => { window.__test = 1; localStorage.setItem('tar-draft', JSON.stringify({id: 'draft', kind: 'race', name: 'My draft', medals: {gold: 3, silver: 2, bronze: 1}, gates: [{t: 'gate', d: 110, a: 0}, {t: 'finish', d: 90, a: 10, via: [[.5, 6, 0]]}]})); });
   await mine.goto(url + '?draft'); await mine.waitForFunction(() => window.__g && !document.getElementById('play').disabled, null, {timeout: 60000});
