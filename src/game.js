@@ -130,7 +130,7 @@ function react() {
       case 'hit': sfx.hit(); haptics.hit(); if (e.pylon) world.wobble(e.pylon); break;
       case 'cleared': say(g.item.cheer, 'good'); sfx.good(); burst(P.x + g.fx * 4, P.y + 1, P.z + g.fz * 4); break;
       case 'rounded': say(e.kind == 'loop' ? 'Perfect loop!' : 'Perfect roll!', 'good'); sfx.done(); burst(P.x + g.fx * 5, P.y + 1, P.z + g.fz * 5, 40); break;
-      case 'flourish': say(e.kind == 'roll' ? 'Barrel roll!' : 'Loop!', 'good'); break;
+      case 'flourish': say(e.kind == 'roll' ? 'Barrel roll!' : e.down ? 'Inverted loop!' : 'Loop!', 'good'); break;
       case 'balls': sfx.ball(); break;
       case 'streak': combo = 1.5; if (!race.practice) sfx.beep(1); break;
       case 'finish': finish(); break;

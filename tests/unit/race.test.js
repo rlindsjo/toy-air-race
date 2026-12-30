@@ -35,6 +35,16 @@ test('one trick per gate', () => {
   assert.equal(race.can('loop'), false);
 });
 
+test('too low for an inverted loop: it says so, and the trick is not used up', () => {
+  const race = new Race(track('race'), new Flight()); race.start();
+  while (race.phase == 'count') race.step(1 / 90);
+  race.trick('loop', -1);
+  assert.ok(!race.flight.trick && race.can('loop'));
+  assert.equal(race.events.at(-1).text, 'Too low: climb first');
+  race.flight.y = 25; race.trick('loop', -1);
+  assert.ok(race.flight.trick.down);
+});
+
 test('a long track can set its own target time', () => {
   const short = flyTrack(track('race')).race.result(), long = flyTrack({...track('race'), par: 190}).race.result();
   assert.equal(long.timeBonus - short.timeBonus, 100 * SCORING.timePoints);

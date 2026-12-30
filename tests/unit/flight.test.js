@@ -18,6 +18,11 @@ test('a loop comes back to where it started heading', () => {
   const done = fly(f, 3);
   assert.equal(done.kind, 'loop'); assert.equal(f.trick, null);
 });
+test('an inverted loop goes below and comes back', () => {
+  const f = new Flight(); f.y = 25; assert.ok(f.roomBelow() && f.start('loop', -1));
+  let low = f.y, done = null; for (let i = 0; i < 270; i++) { done = f.step(1 / 90, 0, 0, false) ?? done; low = Math.min(low, f.y); }
+  assert.ok(done.down && low > 8 && low < 12 && Math.abs(f.y - 25) < 1, `${low} ${f.y}`);
+});
 test('a bump slows the plane and spoils the trick', () => {
   const f = new Flight(); f.start('roll'); f.bump();
   assert.ok(f.speed < TUNE.cruise && !f.trick.clean);

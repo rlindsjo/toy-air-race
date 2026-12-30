@@ -28,7 +28,7 @@ export class PlaneView {
   wobble(f, dt, boosting) {
     const g = Math.abs(f.sx) * .16 + f.sy * .14 + (f.extraPitch ? .3 : 0) - (f.extraRoll ? .18 : 0);
     const len = this.len.to((boosting ? .75 : 0) + (f.extraPitch ? .45 : 0) + (f.extraRoll ? .3 : 0), dt), flex = this.flex.to(g, dt);
-    const bend = this.bend.to(-f.sx * .28, dt), nod = this.nod.to(f.sy * .16 + (f.extraPitch ? .3 : 0), dt), B = this.bone;
+    const bend = this.bend.to(-f.sx * .28, dt), nod = this.nod.to(f.sy * .16 + Math.sign(f.extraPitch) * .3, dt), B = this.bone;
     this.spin -= dt * 34; for (const n of this.props) B[n].rotation.z = this.spin;
     for (const [s, k] of [['L', 1], ['R', -1]]) {
       for (let i = 1; i < 4; i++) B[`wing${i}_${s}`].rotation.z = clamp(flex, -.45, .45) * k * (1.1 - .1 * i);

@@ -91,6 +91,11 @@ try {
   const flip = () => page.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); document.getElementById('invert').click(); });
   await flip(); const flipped = await press('ArrowDown'); await flip(); // and back again
   check('with "Push up to dive", the arrow that raises the nose loops', flipped.startsWith('loop'), flipped);
+  await page.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); __g.P.y = 25; });
+  await k.down('ArrowDown'); await k.press('f'); await k.up('ArrowDown');
+  s = await page.evaluate(() => { let low = 25; for (let i = 0; i < 70; i++) { __g.step(1 / 90); low = Math.min(low, __g.P.y); } __g.draw(); return {down: !!__g.P.trick?.down, low: Math.round(low)}; });
+  await page.screenshot({path: shots + 'inverted-loop.png'});
+  check('F with nose down loops downwards', s.down && s.low < 14, JSON.stringify(s));
   for (const kind of ['loop', 'roll']) {
     await page.evaluate(kind => { const g = __g; g.start(false); for (let i = 0; !(g.gates[g.s.next].t == kind && g.zone() == 'now') && i < 9000; i++) g.step(1 / 90, true); }, kind);
     await k.press('f');
@@ -225,14 +230,14 @@ try {
   const label = await m.textContent('#b-trick'); await m.tap('#b-trick', {force: true}); s = await m.evaluate(() => { const t = __g.s.tricks; for (let i = 0; i < 400; i++) __g.step(1 / 90); return __g.s.tricks - t; });
   check('the Trick button names and does the trick at a sign', label == 'Loop' && s == 1, label);
   const stick = {};
-  for (const [name, dx, dy] of [['neutral', 0, 0], ['left', -50, 0], ['up', 0, -50]]) {
-    await m.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); });
+  for (const [name, dx, dy] of [['neutral', 0, 0], ['left', -50, 0], ['up', 0, -50], ['down', 0, 50]]) {
+    await m.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); __g.P.y = 25; });
     stick[name] = await m.evaluate(([dx, dy]) => { const pad = document.getElementById('pad'), at = (type, x, y) => pad.dispatchEvent(new PointerEvent(type, {pointerId: 7, clientX: x, clientY: y, bubbles: true}));
       pad.setPointerCapture = () => {}; at('pointerdown', 100, 600); at('pointermove', 100 + dx, 600 + dy);
       const b = document.getElementById('b-trick'); b.setPointerCapture = () => {}; b.dispatchEvent(new PointerEvent('pointerdown', {pointerId: 8})); __g.step(1 / 90);
       const r = __g.P.trick ? `${__g.P.trick.kind} ${__g.P.trick.dir}` : 'none'; at('pointerup', 100, 600); return r; }, [dx, dy]);
   }
-  check('away from signs, the stick picks the trick', stick.neutral == 'roll 1' && stick.left == 'roll -1' && stick.up == 'loop 1', JSON.stringify(stick));
+  check('away from signs, the stick picks the trick', stick.neutral == 'roll 1' && stick.left == 'roll -1' && stick.up == 'loop 1' && stick.down == 'loop -1', JSON.stringify(stick));
   // a notch and home bar, as on an iPhone held sideways
   await m.setViewportSize({width: 780, height: 360});
   s = await m.evaluate(() => { const style = document.documentElement.style; style.setProperty('--sl', '50px'); style.setProperty('--sr', '50px'); style.setProperty('--sb', '21px'); __g.start(false); __g.draw();

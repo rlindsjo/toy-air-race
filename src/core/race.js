@@ -53,6 +53,7 @@ export class Race {
       return;
     }
     if (this.gates[this.next].trick) this.queued = {kind, dir};
+    else if (kind == 'loop' && dir < 0 && !this.flight.roomBelow()) this.emit('refused', {text: 'Too low: climb first'});
     else { this.lock = this.next; this.flight.start(kind, dir || 1); this.emit('trick'); }
   }
   fire() { // starts a queued trick once the plane reaches the obstacle
@@ -142,7 +143,7 @@ export class Race {
       if (got.n) { this.collected += got.n; this.meter = Math.min(1, this.meter + got.n * FILL.ball); P.zip = Math.min(TUNE.zipMax, P.zip + got.swirl * TUNE.zip); this.emit('balls'); }
       if (got.bonus) { this.bonus += got.bonus; this.emit('streak'); }
       this.collide(); if (done?.around) this.rounded(done); else this.pass(); if (this.phase == 'race') this.rescue();
-      if (done?.clean && !done.around) { this.tricks++; this.meter = Math.min(1, this.meter + FILL.free); this.emit('flourish', {kind: done.kind}); }
+      if (done?.clean && !done.around) { this.tricks++; this.meter = Math.min(1, this.meter + FILL.free); this.emit('flourish', {kind: done.kind, down: done.down}); }
     } else if (this.phase == 'demo') {
       this.balls.step(P, this.next, P.trick ?? done);
       const g = this.gates[this.next];
