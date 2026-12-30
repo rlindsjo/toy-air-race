@@ -1,11 +1,11 @@
-// What an iPhone in the browser is told before playing: keep the game on the Home Screen, and hold the phone
-// sideways. Upright, the notice covers everything and a race under way is paused. The app never shows it.
+// What an iPhone is told before playing: hold the phone sideways and, in the browser, keep the game on the Home
+// Screen. Upright, the notice covers everything and a race under way is paused.
 const $ = i => document.getElementById(i);
 
 export function iphoneNotice(pause) {
-  if (window.Capacitor || !/iPhone|iPod/.test(navigator.userAgent)) return;
+  if (!/iPhone|iPod/.test(navigator.userAgent)) return;
   const wide = matchMedia('(orientation:landscape)');
-  let unsaved = navigator.standalone === false; // Safari, not started from the Home Screen
+  let unsaved = !window.Capacitor && navigator.standalone === false; // Safari, not started from the Home Screen
   const show = () => {
     $('n-turn').hidden = wide.matches; $('n-save').hidden = !unsaved; $('n-ok').hidden = !wide.matches;
     $('notice').hidden = wide.matches && !unsaved;

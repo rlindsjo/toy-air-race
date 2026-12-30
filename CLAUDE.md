@@ -23,7 +23,7 @@ A short browser air race: a cartoon toy Spitfire flies a timed course of pylons,
 - Planes share bone, blend shape and animation names (see `planes/README.md`). `src/view/plane.js` bends the bones itself and does not play the baked animations. The Me 163 S has no tailplane bones, so check before using them.
 - The guide line and the autopilot both come from the track's list. A new item made of existing parts only needs an entry in `src/data/items.js`; a new way of passing also needs `src/core/rules.js`.
 - After changing a track, reset the saved best time by renaming the `best-score` key in `src/game.js`, and set new medal scores from the autopilot runs.
-- It has to work with touch on a phone, upright and sideways, as well as with a keyboard. The exception: in an iPhone browser the owner wants it played sideways only (`src/view/iphone.js`).
+- It has to work with touch on a phone, upright and sideways, as well as with a keyboard. The exception: on an iPhone, browser and app, the owner wants it played sideways only (`src/view/iphone.js`).
 
 ## Code structure
 
