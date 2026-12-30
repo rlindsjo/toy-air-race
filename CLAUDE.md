@@ -22,7 +22,7 @@ A short browser air race: a cartoon toy Spitfire flies a timed course of pylons,
 - Pink always means "do a trick here". Green bar: over. Red bar: under.
 - Planes share bone, blend shape and animation names (see `planes/README.md`). `src/view/plane.js` bends the bones itself and does not play the baked animations. The Me 163 S has no tailplane bones, so check before using them.
 - The guide line and the autopilot both come from the track's list. A new item made of existing parts only needs an entry in `src/data/items.js`; a new way of passing also needs `src/core/rules.js`.
-- After changing a track, reset the saved best time by renaming the `best-score` key in `src/game.js`, and set new medal scores from the autopilot runs.
+- After changing a track, reset the saved best time by raising its number in `REMADE` in `src/game.js`, and set new medal scores from the autopilot runs.
 - It has to work with touch on a phone, upright and sideways, as well as with a keyboard. The exception: on an iPhone the owner wants it played sideways only (the app is locked in `Info.plist`, the browser asks in `src/view/iphone.js`).
 
 ## Code structure
@@ -52,7 +52,7 @@ The core is tested in Node (`tests/unit/`). Then the autopilot flies the whole c
 
 - Never tested on a real phone: frame rate, steering feel and the timing of the Loop and Roll prompts are unknown.
 - More courses
-- More tricks, wanted for later. The inverted loop is in (the DIVE sign, so far only in the practice flight). A course does not need every trick.
+- More tricks, wanted for later. The inverted loop is in (the DIVE sign: in the practice flight, Air circus, Aerobatics and Island marathon). A course does not need every trick.
 - Ghost replay of the best run
 - Smaller model files (meshopt compression), lighter versions for distant planes
 - Phone app with Capacitor

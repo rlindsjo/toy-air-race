@@ -2,7 +2,7 @@
 export default {
   id: 'marathon', kind: 'race', name: 'Island marathon', section: 'Hard',
   par: 230, // seconds the time bonus counts down from
-  medals: {gold: 21000, silver: 18100, bronze: 14300}, // points
+  medals: {gold: 21100, silver: 17900, bronze: 14200}, // points
   gates: [
     {t: 'gate', d: 110, a: 0},
     {t: 'gate', d: 105, a: 0},
@@ -19,7 +19,7 @@ export default {
     {t: 'gate', d: 105, a: -28},
     {t: 'over', d: 105, a: -25, y: 9},
     {t: 'under', d: 105, a: -20, y: 10},
-    {t: 'loop', d: 105, a: -13, y: 15},
+    {t: 'dive', d: 105, a: -13, y: 15},
     {t: 'gate', d: 105, a: -4},
     {t: 'ring', d: 105, a: 4, y: 15},
     {t: 'ring', d: 105, a: 13, y: 11},
@@ -35,7 +35,7 @@ export default {
     {t: 'under', d: 105, a: -13, y: 10},
     {t: 'over', d: 105, a: -20, y: 9},
     {t: 'ring', d: 105, a: -25, y: 9, swirl: 6},
-    {t: 'loop', d: 105, a: -28, y: 15},
+    {t: 'dive', d: 105, a: -28, y: 15},
     {t: 'gate', d: 105, a: -28},
     {t: 'ring', d: 105, a: -25, y: 12},
     {t: 'roll', d: 105, a: -20, y: 12},

@@ -80,7 +80,8 @@ $('plane-prev').addEventListener('click', () => choose(-1)); $('plane-next').add
 const chase = chaseCamera(cam, P, still), snap = () => { plane.sync(P); chase.snap(); };
 fit();
 let easy = store.get('easy', false);
-const bestKey = t => (t.id == 'race' ? 'best-score' : `best-score-${t.id}`) + (easy ? '-easy' : ''); // each track keeps its own best, and Easy mode another
+const REMADE = {circus: 2, aerobatics: 2, marathon: 2}; // raise a track's number when it changes, so old best scores are dropped
+const bestKey = t => (t.id == 'race' ? 'best-score' : `best-score-${t.id}`) + (REMADE[t.id] ? `-v${REMADE[t.id]}` : '') + (easy ? '-easy' : ''); // each track keeps its own best, and Easy mode another
 let invert = store.get('invert', false), best = store.get(bestKey(picked), null), combo = 0, trained = store.get('trained', false);
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 function say(text, kind = '') { const d = $('say'); d.textContent = text; d.className = ''; void d.offsetWidth; d.className = 'on ' + kind; }

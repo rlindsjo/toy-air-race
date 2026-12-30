@@ -2,7 +2,7 @@
 export default {
   id: 'aerobatics', kind: 'race', name: 'Aerobatics', section: 'Tricks',
   par: 180, // seconds the time bonus counts down from
-  medals: {gold: 19400, silver: 16700, bronze: 13200}, // points
+  medals: {gold: 19400, silver: 16500, bronze: 13000}, // points
   gates: [
     {t: 'gate', d: 110, a: 0},
     {t: 'loop', d: 108, a: 0, y: 15},
@@ -11,7 +11,7 @@ export default {
     {t: 'loop', d: 108, a: 16, y: 15},
     {t: 'roll', d: 108, a: 5, y: 12},
     {t: 'ring', d: 108, a: -5, y: 9},
-    {t: 'loop', d: 108, a: -16, y: 15},
+    {t: 'dive', d: 108, a: -16, y: 15},
     {t: 'roll', d: 108, a: -22, y: 12},
     {t: 'over', d: 108, a: -27, y: 9},
     {t: 'loop', d: 108, a: -27, y: 15},
@@ -19,7 +19,7 @@ export default {
     {t: 'under', d: 108, a: -16, y: 10},
     {t: 'gate', d: 108, a: -5},
     {t: 'roll', d: 108, a: 5, y: 12},
-    {t: 'loop', d: 108, a: 16, y: 15},
+    {t: 'dive', d: 108, a: 16, y: 15},
     {t: 'roll', d: 108, a: 22, y: 12},
     {t: 'ring', d: 108, a: 27, y: 12},
     {t: 'loop', d: 108, a: 27, y: 15},
@@ -28,7 +28,7 @@ export default {
     {t: 'loop', d: 108, a: 5, y: 15},
     {t: 'right', d: 108, a: -5},
     {t: 'roll', d: 108, a: -16, y: 12},
-    {t: 'loop', d: 108, a: -22, y: 15},
+    {t: 'dive', d: 108, a: -22, y: 15},
     {t: 'gate', d: 108, a: -27},
     {t: 'roll', d: 108, a: -27, y: 12},
     {t: 'loop', d: 108, a: -22, y: 15},

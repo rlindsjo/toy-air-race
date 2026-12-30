@@ -20,7 +20,7 @@ export function pressAt(t, kind, ahead, easy) {
     return {x: Math.max(-1, Math.min(1, -turn * 2.6)), y: Math.max(-1, Math.min(1, (g.aimY - P.y) / 6)), boost: false, trick: ''};
   };
   for (let n = 0; n < 90 * 200 && !(race.next == i && rules.local(race.gates[i], race.flight).f > -ahead); n++) race.step(1 / 90, race.phase == 'race' ? steer() : undefined);
-  race.events.length = 0; race.trick(kind, 1);
+  race.events.length = 0; race.trick(kind, kind == 'dive' ? -1 : 1);
   for (let n = 0; n < 90 * 20 && race.next == i; n++) race.step(1 / 90, steer());
   return race.events.map(e => e.type);
 }
@@ -50,8 +50,8 @@ test('easy mode takes a roll pressed a little late', () => {
   assert.ok(!pressAt(track('race'), 'roll', 6.5, false).includes('rounded'));
   assert.ok(pressAt(track('race'), 'roll', 6.5, true).includes('rounded'));
 });
-for (const t of TRACKS) for (const kind of ['loop', 'roll']) if (t.gates.some(g => g.t == kind))
+for (const t of TRACKS) for (const kind of ['loop', 'dive', 'roll']) if (t.gates.some(g => g.t == kind))
   test(`${t.name}: a ${kind} at the last easy moment is clean`, () => {
-    const last = kind == 'loop' ? -1.5 : 6.5; // metres before the item's middle
+    const last = kind == 'roll' ? 6.5 : -1.5; // metres before the item's middle
     assert.ok(pressAt(t, kind, last, true).includes('rounded'));
   });
