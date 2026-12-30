@@ -88,6 +88,9 @@ try {
   const got = {};
   for (const [name, ...held] of [['alone'], ['left', 'ArrowLeft'], ['right', 'KeyD'], ['up', 'ArrowUp']]) { await page.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); }); got[name] = await press(...held); }
   check('away from signs, F with an arrow rolls or loops', got.alone == 'none' && got.left == 'roll -1' && got.right == 'roll 1' && got.up.startsWith('loop'), JSON.stringify(got));
+  const flip = () => page.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); document.getElementById('invert').click(); });
+  await flip(); const flipped = await press('ArrowDown'); await flip(); // and back again
+  check('with "Push up to dive", the arrow that raises the nose loops', flipped.startsWith('loop'), flipped);
   for (const kind of ['loop', 'roll']) {
     await page.evaluate(kind => { const g = __g; g.start(false); for (let i = 0; !(g.gates[g.s.next].t == kind && g.zone() == 'now') && i < 9000; i++) g.step(1 / 90, true); }, kind);
     await k.press('f');
