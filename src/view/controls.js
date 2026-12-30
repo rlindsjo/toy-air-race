@@ -14,7 +14,7 @@ export function controls(game) {
   function trickKey() {
     const dir = held('ArrowRight', 'KeyD') - held('ArrowLeft', 'KeyA');
     const up = nose(held('ArrowUp', 'KeyW') - held('ArrowDown', 'KeyS'));
-    if (game.sign()) return game.trick(game.sign(), game.sign() == 'loop' ? up : dir);
+    if (game.sign()) return game.trick(game.sign(), game.sign() == 'roll' ? dir : up);
     if (up) game.trick('loop', up); else if (dir) game.trick('roll', dir); else if (game.flying()) game.note('Hold an arrow too');
   }
   addEventListener('keydown', e => {
@@ -41,7 +41,7 @@ export function controls(game) {
   // pushes the nose.
   hold('b-trick', () => {
     const side = stick.x < -.3 ? -1 : stick.x > .3 ? 1 : 0, up = Math.abs(stick.y) > .3 ? Math.sign(nose(stick.y)) : 0;
-    if (game.sign()) return game.trick(game.sign(), game.sign() == 'loop' ? up : side);
+    if (game.sign()) return game.trick(game.sign(), game.sign() == 'roll' ? side : up);
     if (Math.abs(stick.y) > .5 && Math.abs(stick.y) > Math.abs(stick.x)) game.trick('loop', Math.sign(nose(stick.y))); else game.trick('roll', side);
   });
   // iOS shows a magnifying glass under a finger that rests or double-taps. Only refusing the touch itself stops it;

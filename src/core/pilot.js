@@ -14,5 +14,5 @@ export function pilot({gates, next, flight: P, balls}, follow = true) {
   if (ball) [tx, tz] = [ball.x, ball.z];
   const d = Math.hypot(tx - P.x, tz - P.z), turn = wrap(Math.atan2(tx - P.x, tz - P.z) - P.h);
   return {x: clamp(-turn * 2.6, -1, 1), y: clamp(Math.atan2((ball && g.via ? ball.y : g.aimY) - P.y, Math.max(d, 9)) / TUNE.climb * 1.5, -1, 1), boost: false, trick: !P.trick && rules.zone(g, P) == 'now' ? g.trick : '',
-    dir: g.trick == 'roll' && at.r > 0 ? -1 : 1}; // which way to push: nose up for a loop, over the pole for a roll
+    dir: g.trick == 'dive' || (g.trick == 'roll' && at.r > 0) ? -1 : 1}; // which way to push: nose up or down, or over the pole for a roll
 }

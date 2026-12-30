@@ -221,6 +221,11 @@ try {
   s = await spooky.evaluate(() => { const g = __g; for (let n = 0; g.s.next < 2 && n < 9000; n++) g.step(1 / 90, true); const o = g.ghostView.view.obj, seen = o.visible, away = Math.round(o.position.distanceTo(g.plane.obj.position)); document.getElementById('to-menu').click(); g.step(1 / 90); return {seen, away, gone: !o.visible}; });
   check('the ghost plane flies ahead, and leaves with the race', s.seen && s.away > 8 && s.away < 32 && s.gone && !boo.length, JSON.stringify(s) + boo.join('; '));
 
+  { const d = await open({viewport: {width: 1000, height: 640}}), q = d.page; await q.click('#learn');
+    const to = cond => q.evaluate(cond => { const g = __g, is = new Function('g', 'return ' + cond); for (let i = 0; !is(g) && i < 90 * 90; i++) g.step(1 / 90, true); g.draw(); return is(g); }, cond);
+    await to("g.gates[g.s.next].t == 'dive' && g.zone() == 'early'"); await q.screenshot({path: shots + 'dive-ahead.png'});
+    const low = await to("g.P.extraPitch < -2.6"); await q.screenshot({path: shots + 'dive.png'});
+    check('the DIVE sign is flown by looping down around its bar', low && await to("g.gates[g.s.next].t == 'roll'") && !d.broke?.length, ''); }
   const phone = await open({viewport: {width: 390, height: 780}, hasTouch: true, isMobile: true}), m = phone.page;
   await m.tap('#learn');
   s = await m.evaluate(() => { const g = __g; const goTo = () => { for (let k = 0; !(g.gates[g.s.next]?.t == 'loop' && g.zone() == 'early') && k < 12000; k++) g.step(1 / 90, true); g.step(1 / 90); };

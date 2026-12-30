@@ -7,7 +7,7 @@ A short browser air race: a cartoon toy Spitfire flies a timed course of pylons,
 - **Style:** chubby, rounded toy planes in bright flat colours, with wings that flex and bodies that stretch and squash. The owner called this style perfect, so keep it.
 - **Never delete or replace existing planes.** New planes are added beside the seven in `planes/`.
 - **Tricks go around obstacles,** and can't be repeated in a row: one trick per gate, then the trick button locks until the next gate is cleared.
-- **The player flies each trick.** At a sign, Trick only works with the matching push: nose up for a loop, left or right for a roll.
+- **The player flies each trick.** At a sign, Trick only works with the matching push: nose up for a loop, nose down for a dive, left or right for a roll.
 - **It must be obvious how to fly each gate correctly.** The first version was unclear, which is why the golden line, the prompt at the top, explained mistakes and the practice flight exist. Any new obstacle needs all four.
 - **Inspired by air racing, not a copy.** No Red Bull name, logo, gate designs or other real race branding.
 - **The two German planes carry invented toy roundels.** Keep real wartime markings off them.
@@ -52,7 +52,7 @@ The core is tested in Node (`tests/unit/`). Then the autopilot flies the whole c
 
 - Never tested on a real phone: frame rate, steering feel and the timing of the Loop and Roll prompts are unknown.
 - More courses
-- More tricks, wanted for later: an inverted loop first (fly over a bar, loop down around it and back up). The free trick exists (nose down and Trick); the obstacle does not. A course does not need every trick.
+- More tricks, wanted for later. The inverted loop is in (the DIVE sign, so far only in the practice flight). A course does not need every trick.
 - Ghost replay of the best run
 - Smaller model files (meshopt compression), lighter versions for distant planes
 - Phone app with Capacitor

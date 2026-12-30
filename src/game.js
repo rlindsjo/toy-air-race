@@ -103,7 +103,7 @@ const num = n => n.toLocaleString('en-US');
 function finish() {
   engine(0, false); sfx.done();
   if (race.practice) { store.set('trained', trained = true); $('medal').hidden = true; $('e-title').textContent = "You're ready to race"; $('e-time').textContent = '';
-    $('e-list').innerHTML = `<p>In a race the clock runs, and mistakes cost seconds. Loop and roll signs fill half your boost.</p>`; $('again').textContent = 'Start race'; screen('end'); $('again').focus(); return; }
+    $('e-list').innerHTML = `<p>In a race the clock runs, and mistakes cost seconds. Pink trick signs fill half your boost.</p>`; $('again').textContent = 'Start race'; screen('end'); $('again').focus(); return; }
   $('again').textContent = 'Race again';
   const res = race.result(), rec = best === null || res.total > best, m = res.medal;
   if (rec) { best = res.total; store.set(bestKey(race.track), best); } for (let i = 0; i < 50; i++) burst(P.x, P.y + 2, P.z, 1);
@@ -167,10 +167,12 @@ function draw() {
 const coarse = matchMedia('(any-pointer:coarse)').matches; let shown = '';
 function hud() {
   const {gates, next, queued, pen, practice} = race, g = gates[Math.min(next, gates.length - 1)], z = race.zone(g), hot = !!g.trick && !queued && /early|now/.test(z);
-  const key = g.trick == 'loop' ? [`Stick ${invert ? 'down' : 'up'} + Loop now!`, `Press ${invert ? '↓' : '↑'} + F now!`] : ['Stick sideways + Roll now!', 'Press ← or → + F now!'];
-  const text = P.trick?.around ? 'Hold on!' : queued ? 'Ready…' : hot ? key[coarse ? 0 : 1] : z == 'off' ? g.t == 'loop' ? 'Lower! Get under the bar' : 'Closer to the pole' : g.item.task;
+  const arrow = (g.trick == 'dive') != invert ? '↓' : '↑', stickWay = arrow == '↓' ? 'down' : 'up', name = {loop: 'Loop', dive: 'Dive', roll: 'Roll'}[g.trick];
+  const key = g.trick == 'roll' ? ['Stick sideways + Roll now!', 'Press ← or → + F now!'] : [`Stick ${stickWay} + ${name} now!`, `Press ${arrow} + F now!`];
+  const off = {loop: 'Lower! Get under the bar', dive: P.y > g.y + 6 ? 'Lower, closer to the bar' : 'Higher! Get over the bar', roll: 'Closer to the pole'}[g.trick];
+  const text = P.trick?.around ? 'Hold on!' : queued ? 'Ready…' : hot ? key[coarse ? 0 : 1] : z == 'off' ? off : g.item.task;
   if (text != shown) { shown = $('task').textContent = text; } $('task').className = hot || queued || P.trick?.around ? 'hot' : '';
-  const b = $('b-trick'), label = hot ? g.trick == 'loop' ? 'Loop' : 'Roll' : 'Trick'; if (b.textContent != label) b.textContent = label; // at a sign it names the trick
+  const b = $('b-trick'), label = hot ? name : 'Trick'; if (b.textContent != label) b.textContent = label; // at a sign it names the trick
   b.classList.toggle('off', !race.can('loop') && !race.can('roll')); b.classList.toggle('hot', hot);
   $('time').textContent = practice ? 'Practice' : fmt(race.time); $('pen').textContent = pen ? `+${pen} s` : ''; $('score').textContent = practice ? '' : `${num(race.points())} pts\n${combo ? `${SCORING.streak} in a row! +${SCORING.streakPoints}` : `Streak ${race.balls.streak % SCORING.streak}/${SCORING.streak}`}`; $('gate').textContent = `Gate ${Math.min(next + 1, gates.length)} of ${gates.length}`; $('fill').style.width = race.meter * 100 + '%';
 }

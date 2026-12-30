@@ -39,7 +39,7 @@ export class Race {
   }
 
   // ---- tricks. One per gate: after a trick the trick button stays locked until you clear another gate.
-  // At a trick sign you fly it yourself: nose up for a loop, or push to the side you roll to. You can press early,
+  // At a trick sign you fly it yourself: nose up for a loop, down for a dive, or push to the side you roll to. You can press early,
   // and the trick starts by itself at the right spot.
   get slack() { return this.easy ? EASY : NORMAL; }
   zone(g = this.gates[this.next]) { return this.flight.trick ? '' : rules.zone(g, this.flight, this.slack); }
@@ -54,7 +54,8 @@ export class Race {
       return;
     }
     const sign = this.gates[this.next].trick;
-    if (sign && !(sign == 'loop' ? dir > 0 : dir)) return this.emit('refused', {text: sign == 'loop' ? 'Nose up for a loop' : 'Left or right for a roll'});
+    const way = {loop: [dir > 0, 'Nose up for a loop'], dive: [dir < 0, 'Nose down to loop down'], roll: [dir != 0, 'Left or right for a roll']}[sign];
+    if (way && !way[0]) return this.emit('refused', {text: way[1]});
     if (sign) this.queued = {kind, dir};
     else {
       this.lock = this.next;
@@ -68,12 +69,13 @@ export class Race {
   fire() { // starts a queued trick once the plane reaches the obstacle
     if (!this.queued) return; const g = this.gates[this.next], z = this.zone(g); if (z == 'early' || (z == 'off' && this.slack.wait)) return;
     const q = this.queued; this.queued = null; if (z != 'now') return;
-    this.flight.start(q.kind, q.dir, g); this.emit('trick');
+    this.flight.start(q.kind == 'roll' ? 'roll' : 'loop', q.dir, g); this.emit('trick');
   }
   /** While a press waits for its spot, the push that asked for the trick must not also steer the plane out of place. */
   settle(c) {
     const {kind, dir} = this.queued, P = this.flight, g = this.gates[this.next];
     if (kind == 'loop') return {...c, y: Math.min(c.y, 0)};
+    if (kind == 'dive') return c.y > 0 ? c : {...c, y: Math.max(-1, Math.min(1, (g.aimY - P.y) / 6))}; // back up to the line
     if (c.x * dir < 0) return c; // steering the other way still counts
     const off = Math.atan2(Math.sin(g.h - P.h), Math.cos(g.h - P.h));
     return {...c, x: Math.max(-1, Math.min(1, -off * 2.6))}; // line up with the pole
@@ -151,7 +153,7 @@ export class Race {
     }
     const racing = this.phase == 'race'; let c = racing ? this.assist(input) : this.phase == 'end' ? {x: .25, y: P.y < 16 ? .4 : 0} : pilot(this);
     this.boosting = racing && c.boost && this.meter > 0; if (this.boosting) this.meter = Math.max(0, this.meter - BOOST.burn * dt);
-    if (c.trick) { if (racing) this.trick(c.trick, c.dir); else P.start(c.trick, c.trick == 'roll' ? -1 : 1, this.gates[this.next]); }
+    if (c.trick) { if (racing) this.trick(c.trick, c.dir); else P.start(c.trick == 'roll' ? 'roll' : 'loop', c.trick == 'loop' ? 1 : -1, this.gates[this.next]); }
     if (racing) { this.fire(); if (this.queued) c = this.settle(c); if (this.hop) this.rise(); if (this.hop) c = {...c, y: 1}; }
     const done = P.step(dt, c.x, c.y, this.boosting);
     if (racing) {

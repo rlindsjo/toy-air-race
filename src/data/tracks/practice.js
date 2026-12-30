@@ -9,6 +9,7 @@ export default {
     {t: 'right',  d: 110, a: -15},
     {t: 'left',   d: 90,  a: 0},
     {t: 'loop',   d: 125, a: 0,   y: 15},
+    {t: 'dive',   d: 135, a: 0,   y: 15},
     {t: 'roll',   d: 135, a: 0,   y: 12},
     {t: 'finish', d: 120, a: 0,   swirl: 6},
   ],

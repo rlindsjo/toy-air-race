@@ -12,11 +12,12 @@ export class Flight {
     Object.assign(this, {x, y, z, h, pitch: 0, bank: 0, yawRate: 0, speed: TUNE.cruise, trick: null, stun: 0, zip: 0, extraRoll: 0, extraPitch: 0, sx: 0, sy: 0});
     this.events.push('reset');
   }
-  /** kind: 'roll' or 'loop'. dir: which way to roll; -1 loops downwards (away from a sign). around: the trick gate to circle, if any. Returns false while another trick is running. */
+  /** kind: 'roll' or 'loop'. dir: which way to roll; -1 loops downwards. around: the trick gate to circle, if any. Returns false while another trick is running. */
   start(kind, dir = 1, around = null) {
     if (this.trick || this.stun > .15) return false;
     const k = this.trick = {kind, dir, t: 0, clean: true, around, T: TUNE.rollTime};
-    if (kind == 'loop') { k.R = around ? clamp(around.y - this.y, 5.5, 10) : TUNE.loopR; k.a = 0; k.T = 9; k.down = !around && dir < 0; } // a loop ends by angle, not by time
+    if (kind == 'loop') { k.down = dir < 0; k.a = 0; k.T = 9;
+      k.R = !around ? TUNE.loopR : k.down ? clamp(this.y - around.y, TUNE.loopR, 10) : clamp(around.y - this.y, 5.5, 10); } // a loop ends by angle, not by time
     else if (around) { // corkscrew: keep turning around the pole's axis
       const dx = this.x - around.x, dz = this.z - around.z, rt = dx * around.rx + dz * around.rz, up = this.y - around.y;
       k.f = dx * around.fx + dz * around.fz; k.r0 = Math.hypot(rt, up); k.th = Math.atan2(up, rt); k.T = Math.max(.8, (17 - k.f) / this.speed);

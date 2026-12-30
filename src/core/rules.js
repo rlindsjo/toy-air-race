@@ -34,7 +34,7 @@ export function opening(g) {
 
 /** What went wrong, in words. */
 export function why(g, p, verdict) {
-  if (g.trick) return g.trick == 'loop' ? 'No loop' : 'No roll';
+  if (g.trick) return g.trick == 'roll' ? 'No roll' : 'No loop';
   if (verdict == 'wrong') return g.item.wrong;
   const dy = p.y - g.aimY, dx = local(g, p).r - g.aimR;
   return Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'Too far right' : 'Too far left' : dy > 0 ? 'Too high' : 'Too low';
@@ -48,7 +48,8 @@ export function zone(g, p, slack = NORMAL) {
   if (!g?.trick) return '';
   const q = local(g, p), [from, end] = g.item.window, t = slack.trick, to = end + t.late[g.trick];
   if (q.f < from - t.ahead || q.f > to) return '';
-  const ok = g.trick == 'loop' ? Math.abs(q.r) < HALF + t.loopSide && p.y < g.y - t.loopUnder : Math.hypot(q.r, p.y - g.y) < t.rollReach;
+  const inside = Math.abs(q.r) < HALF + t.loopSide, over = p.y - g.y; // between the posts, and how far above the bar
+  const ok = g.trick == 'loop' ? inside && over < -t.loopUnder : g.trick == 'dive' ? inside && over > t.diveOver && over < 12 : Math.hypot(q.r, over) < t.rollReach;
   return !ok ? 'off' : q.f < from ? 'early' : 'now';
 }
 

@@ -28,7 +28,7 @@ export const swirlPoints = metres => [1, 2, 3, 4, 5, 6, 7].map(k => [k / 8, metr
 
 const spot = (g, f, r, y) => ({x: g.x + g.fx * f + g.rx * r, y, z: g.z + g.fz * f + g.rz * r, i: g.i, trick: false});
 /** The point where the line has to be straight again on its way into a gate. */
-export const leadIn = (g, at = spot) => g.trick == 'loop' ? at(g, -26, 0, g.aimY) : g.trick == 'roll' ? at(g, -POLE / 2 - 14, g.aimR, g.y) : at(g, -14, g.aimR, g.aimY);
+export const leadIn = (g, at = spot) => g.trick == 'loop' || g.trick == 'dive' ? at(g, -26, 0, g.aimY) : g.trick == 'roll' ? at(g, -POLE / 2 - 14, g.aimR, g.y) : at(g, -14, g.aimR, g.aimY);
 
 /** Points along the ideal line, including the way around trick obstacles. */
 export function racingLine(gates) {
@@ -41,7 +41,7 @@ export function racingLine(gates) {
       const a = pts.at(-1) ?? START, b = at(g, -14, g.aimR, g.aimY);
       for (const [t, r] of swirlPoints(g.swirl)) pts.push({...beside(a, b, t, r), i: g.i, trick: false, swirl: true});
     }
-    if (g.trick == 'loop') { pts.push(at(g, -26, 0, g.aimY), at(g, -13, 0, g.aimY)); for (let k = 0; k <= 12; k++) { const a = k / 12 * 2 * Math.PI, R = g.y - g.aimY; pts.push({...at(g, Math.sin(a) * R, 0, g.y - Math.cos(a) * R), trick: true}); } pts.push({...at(g, 13, 0, g.aimY), i: g.i + 1}); }
+    if (g.trick == 'loop' || g.trick == 'dive') { pts.push(at(g, -26, 0, g.aimY), at(g, -13, 0, g.aimY)); for (let k = 0; k <= 12; k++) { const a = k / 12 * 2 * Math.PI, rise = g.aimY - g.y; pts.push({...at(g, Math.sin(a) * Math.abs(rise), 0, g.y + Math.cos(a) * rise), trick: true}); } pts.push({...at(g, 13, 0, g.aimY), i: g.i + 1}); }
     else if (g.trick == 'roll') { pts.push(at(g, -POLE / 2 - 14, g.aimR, g.y)); for (let k = 0; k <= 10; k++) { const a = k / 10 * 2 * Math.PI; pts.push({...at(g, (k / 10 - .5) * POLE, Math.cos(a) * ROLL_R, g.y + Math.sin(a) * ROLL_R), trick: true}); } }
     else pts.push(at(g, -14, g.aimR, g.aimY), at(g, 0, g.aimR, g.aimY), {...at(g, 10, g.aimR, g.aimY), i: g.i + 1});
   }

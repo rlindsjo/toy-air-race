@@ -111,8 +111,8 @@ The planes on the menu are listed in `src/data/planes.js`. They all fly the same
 - Pink balls are collected by flying the trick, rolling either way.
 - On a keyboard, hold left or right to roll, nose up to loop, or nose down for an inverted loop (low down, the plane hops up first), and press F. Space boosts.
 - On a phone, hold the stick the same way and tap Trick. Away from signs, a centred stick rolls.
-- At a sign only that sign's trick works: nose up for a loop, left or right for a roll, which rolls the way you push. Anything else says what to do and costs nothing.
-- Pink signs are trick obstacles: fly under the LOOP bar and loop around it, or barrel roll around the ROLL pole. Press early and the trick starts at the right spot. A clean one fills half the boost meter.
+- At a sign only that sign's trick works: nose up for a loop, nose down for a dive, left or right for a roll, which rolls the way you push. Anything else says what to do and costs nothing.
+- Pink signs are trick obstacles: fly under the LOOP bar and loop around it, fly over the DIVE bar and loop down around it, or barrel roll around the ROLL pole. Press early and the trick starts at the right spot. A clean one fills half the boost meter.
 - One trick per gate: tricks stay locked until the next gate is cleared.
 - Practice flight has one of everything, with no clock. A mistake means another try.
 - Missed gate or wrong side: +3 s. Hit pylon, bar or ring: +2 s.

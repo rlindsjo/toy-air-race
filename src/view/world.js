@@ -70,8 +70,8 @@ function buildGate(g) {
     for (const f of [-1, 1]) [[0, 13, RED], [1.7, 12, YELLOW], [-1.6, 11.8, BLUE]].forEach(q => { const z = f * (POLE / 2 - 1), b = new T.Mesh(balloon, toy({color: q[2]})); b.position.set(q[0], g.y + q[1], z); o.add(b);
       const l = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(0, g.y, z), new T.Vector3(q[0], g.y + q[1] - 1.5, z)]), new T.LineBasicMaterial({color: CREAM})); o.add(l); });
   }
-  if (item.sign) { const s = sign(item.sign); if (item.pole) s.position.set(0, g.y + 7.6, -POLE / 2); else s.position.y = g.y + 3.6; o.add(s); parts.sign = s; }
-  parts.markerAt = item.trick == 'loop' ? g.y + 4 : top;
+  if (item.sign) { const s = sign(item.sign); if (item.pole) s.position.set(0, g.y + 7.6, -POLE / 2); else s.position.y = g.y + (item.trick == 'dive' ? -3.6 : 3.6); o.add(s); parts.sign = s; } // a dive's sign hangs under the bar, out of the way
+  parts.markerAt = item.trick == 'loop' ? g.y + 4 : item.trick == 'dive' ? g.y + 8 : top;
   return parts;
 }
 

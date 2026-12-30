@@ -9,7 +9,7 @@ import {TRACKS} from '../../src/data/tracks/index.js';
 import {ITEMS} from '../../src/data/items.js';
 
 const $ = i => document.getElementById(i);
-const HEIGHT = {ring: 9, over: 9, under: 10, loop: 15, roll: 12}; // a sensible y when an item needs one
+const HEIGHT = {ring: 9, over: 9, under: 10, loop: 15, dive: 15, roll: 12}; // a sensible y when an item needs one
 const blank = {id: 'new', kind: 'race', name: 'New track', medals: {gold: 3000, silver: 2500, bronze: 2000}, gates: [{t: 'gate', d: 110, a: 0}, {t: 'gate', d: 90, a: 0}, {t: 'finish', d: 90, a: 0}]};
 
 for (const t of Object.keys(ITEMS)) $('t').add(new Option(t, t));

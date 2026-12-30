@@ -8,5 +8,6 @@ export const LOOKS = {
   over: {pylons: YELLOW, bar: GREEN},
   under: {pylons: YELLOW, bar: RED},
   loop: {pylons: PINK, bar: PINK},
+  dive: {pylons: PINK, bar: PINK},
 };
 export const look = id => ({...DEFAULT_LOOK, ...LOOKS[id]});

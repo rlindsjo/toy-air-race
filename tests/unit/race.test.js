@@ -61,10 +61,10 @@ function atSign(kind, push, holdFor = 1) {
   for (let i = 0; race.next == at && i < 900; i++) step(idle);
   return {race, events: race.events.map(e => e.type)};
 }
-for (const [name, kind, push] of [['nose up for a loop', 'loop', {y: 1}], ['left for a roll', 'roll', {x: -1}], ['right for a roll', 'roll', {x: 1}]])
+for (const [name, kind, push] of [['nose up for a loop', 'loop', {y: 1}], ['left for a roll', 'roll', {x: -1}], ['right for a roll', 'roll', {x: 1}], ['nose down for a dive', 'dive', {y: -1}]])
   test(`at a sign, ${name}: holding it does not spoil the trick`, () => assert.ok(atSign(kind, push).events.includes('rounded')));
 test('at a sign, the wrong way only says what to do', () => {
-  for (const [kind, push, text] of [['loop', {y: -1}, 'Nose up for a loop'], ['roll', {x: 0}, 'Left or right for a roll']]) {
+  for (const [kind, push, text] of [['loop', {y: -1}, 'Nose up for a loop'], ['roll', {x: 0}, 'Left or right for a roll'], ['dive', {y: 1}, 'Nose down to loop down']]) {
     const race = new Race(track('practice'), new Flight()); race.start();
     while (race.phase == 'count') race.step(1 / 90);
     for (let i = 0; !(race.gates[race.next].t == kind && race.zone() == 'early') && i < 90 * 60; i++) race.step(1 / 90, pilot(race));

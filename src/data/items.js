@@ -6,7 +6,7 @@
 //   pole     a floating pole along the flight path at height y, for rolling around
 //   pass     how it is flown: between, over, under, side, ring or trick (see core/rules.js)
 //   side     for pass 'side': +1 go right of it, -1 go left
-//   trick    for pass 'trick': loop or roll. `window` is where along the item it may start.
+//   trick    for pass 'trick': loop, dive (a loop downwards, over the bar) or roll. `window` is where along the item it may start.
 //   aim      the ideal way through: `height` above the sea, or `rise` above y; `right` metres off centre
 //   wrong    said when it is flown the wrong way
 //   boost    what flying it cleanly adds to the boost meter
@@ -26,5 +26,6 @@ export const ITEMS = {
   right: {task: 'Pass on the right', pylons: [0], pass: 'side', side: 1, aim: {height: 8, right: 4.6}, wrong: 'Pass on the right', boost: .08, cheer: 'Clean!'},
   left: {task: 'Pass on the left', pylons: [0], pass: 'side', side: -1, aim: {height: 8, right: -4.6}, wrong: 'Pass on the left', boost: .08, cheer: 'Clean!'},
   loop: {task: 'Fly under the bar, then loop', pylons: barPosts, bar: true, pass: 'trick', trick: 'loop', window: [-2, 5], aim: {rise: -8}, sign: 'LOOP'},
+  dive: {task: 'Fly over the bar, then loop down', pylons: barPosts, bar: true, pass: 'trick', trick: 'dive', window: [-2, 3], aim: {rise: 8}, sign: 'DIVE'},
   roll: {task: 'Fly beside the pole, then roll', pole: true, pass: 'trick', trick: 'roll', window: [-POLE / 2 - 1, -POLE / 2 + 9], aim: {rise: 0, right: ROLL_R}, sign: 'ROLL'},
 };
