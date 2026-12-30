@@ -26,7 +26,7 @@ export class Race {
 
   place() {
     this.flight.reset(0, 9, -30, 0);
-    Object.assign(this, {next: 0, time: 0, pen: 0, tricks: 0, clean: 0, collected: 0, bonus: 0, meter: BOOST.start, lock: -1, queued: null, slow: 1, count: 0, boosting: false});
+    Object.assign(this, {next: 0, time: 0, pen: 0, tricks: 0, clean: 0, collected: 0, bonus: 0, meter: BOOST.start, lock: -1, queued: null, hop: false, slow: 1, count: 0, boosting: false});
     this.balls.reset();
     for (const g of this.gates) { g.knock = 0; g.pylons.forEach(p => p.hit = false); }
     this.emit('placed');
@@ -44,20 +44,26 @@ export class Race {
   get slack() { return this.easy ? EASY : NORMAL; }
   zone(g = this.gates[this.next]) { return this.flight.trick ? '' : rules.zone(g, this.flight, this.slack); }
   can(kind) {
-    const g = this.gates[this.next]; if (this.phase != 'race' || this.flight.trick || !g) return false;
+    const g = this.gates[this.next]; if (this.phase != 'race' || this.flight.trick || this.hop || !g) return false;
     return g.trick ? g.trick == kind && /early|now/.test(this.zone()) && !this.queued : this.lock != this.next && !this.practice;
   }
   trick(kind, dir = 0) {
     if (!this.can(kind)) {
       const g = this.gates[this.next];
-      if (this.phase == 'race' && !this.flight.trick && !this.queued) this.emit('refused', {text: this.practice || g.trick ? g.trick == kind ? 'Closer first' : 'Not here' : 'Clear a gate first'});
+      if (this.phase == 'race' && !this.flight.trick && !this.queued && !this.hop) this.emit('refused', {text: this.practice || g.trick ? g.trick == kind ? 'Closer first' : 'Not here' : 'Clear a gate first'});
       return;
     }
     const sign = this.gates[this.next].trick;
     if (sign && !(sign == 'loop' ? dir > 0 : dir)) return this.emit('refused', {text: sign == 'loop' ? 'Nose up for a loop' : 'Left or right for a roll'});
     if (sign) this.queued = {kind, dir};
-    else if (kind == 'loop' && dir < 0 && !this.flight.roomBelow()) this.emit('refused', {text: 'Too low: climb first'});
-    else { this.lock = this.next; this.flight.start(kind, dir || 1); this.emit('trick'); }
+    else {
+      this.lock = this.next;
+      if (kind == 'loop' && dir < 0 && !this.flight.roomBelow()) this.hop = true; // too low: climbs first
+      else { this.flight.start(kind, dir || 1); this.emit('trick'); }
+    }
+  }
+  rise() { // an inverted loop asked for low down starts once there is room for it
+    if (this.flight.roomBelow() && this.flight.start('loop', -1)) { this.hop = false; this.emit('trick'); }
   }
   fire() { // starts a queued trick once the plane reaches the obstacle
     if (!this.queued) return; const g = this.gates[this.next], z = this.zone(g); if (z == 'early' || (z == 'off' && this.slack.wait)) return;
@@ -78,7 +84,7 @@ export class Race {
   retry(text) {
     const g = this.gates[this.next]; this.emit('retry', {text});
     this.flight.reset(g.x - g.fx * 85, g.trick ? g.aimY : 8, g.z - g.fz * 85, g.h);
-    g.knock = 0; g.pylons.forEach(p => p.hit = false); this.balls.reset(this.next); this.queued = null; this.emit('moved');
+    g.knock = 0; g.pylons.forEach(p => p.hit = false); this.balls.reset(this.next); this.queued = null; this.hop = false; this.emit('moved');
   }
 
   // ---- gates
@@ -146,7 +152,7 @@ export class Race {
     const racing = this.phase == 'race'; let c = racing ? this.assist(input) : this.phase == 'end' ? {x: .25, y: P.y < 16 ? .4 : 0} : pilot(this);
     this.boosting = racing && c.boost && this.meter > 0; if (this.boosting) this.meter = Math.max(0, this.meter - BOOST.burn * dt);
     if (c.trick) { if (racing) this.trick(c.trick, c.dir); else P.start(c.trick, c.trick == 'roll' ? -1 : 1, this.gates[this.next]); }
-    if (racing) { this.fire(); if (this.queued) c = this.settle(c); }
+    if (racing) { this.fire(); if (this.queued) c = this.settle(c); if (this.hop) this.rise(); if (this.hop) c = {...c, y: 1}; }
     const done = P.step(dt, c.x, c.y, this.boosting);
     if (racing) {
       this.time += dt;

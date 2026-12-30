@@ -36,14 +36,16 @@ test('one trick per gate', () => {
   assert.equal(race.can('loop'), false);
 });
 
-test('too low for an inverted loop: it says so, and the trick is not used up', () => {
+test('an inverted loop asked for low down, nose diving, hops up first', () => {
   const race = new Race(track('race'), new Flight()); race.start();
   while (race.phase == 'count') race.step(1 / 90);
+  const dive = {x: 0, y: -1, manual: true}, P = race.flight;
+  for (let i = 0; i < 20; i++) race.step(1 / 90, dive);
   race.trick('loop', -1);
-  assert.ok(!race.flight.trick && race.can('loop'));
-  assert.equal(race.events.at(-1).text, 'Too low: climb first');
-  race.flight.y = 25; race.trick('loop', -1);
-  assert.ok(race.flight.trick.down);
+  assert.ok(race.hop && !race.can('roll'));
+  let low = 99; for (let i = 0; i < 270; i++) { race.step(1 / 90, dive); if (P.trick) low = Math.min(low, P.y); if (i > 90 && !P.trick && !race.hop) break; }
+  assert.ok(!race.hop && low > 1.5 && low < 8, `${low}`);
+  assert.equal(race.tricks, 1);
 });
 
 // Fly to the first sign of a kind, push the stick and press, and keep pushing for a while

@@ -91,9 +91,9 @@ try {
   const flip = () => page.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); document.getElementById('invert').click(); });
   await flip(); const flipped = await press('ArrowDown'); await flip(); // and back again
   check('with "Push up to dive", the arrow that raises the nose loops', flipped.startsWith('loop'), flipped);
-  await page.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); __g.P.y = 25; });
+  await page.evaluate(() => { __g.start(false); while (__g.s.mode != 'race') __g.step(1 / 90, true); });
   await k.down('ArrowDown'); await k.press('f'); await k.up('ArrowDown');
-  s = await page.evaluate(() => { let low = 25; for (let i = 0; i < 70; i++) { __g.step(1 / 90); low = Math.min(low, __g.P.y); } __g.draw(); return {down: !!__g.P.trick?.down, low: Math.round(low)}; });
+  s = await page.evaluate(() => { let low = 99; for (let i = 0; i < 200 && !(__g.P.extraPitch < -3.1); i++) { __g.step(1 / 90); if (__g.P.trick) low = Math.min(low, __g.P.y); } __g.draw(); return {down: !!__g.P.trick?.down, low: Math.round(low)}; });
   await page.screenshot({path: shots + 'inverted-loop.png'});
   check('F with nose down loops downwards', s.down && s.low < 14, JSON.stringify(s));
   for (const kind of ['loop', 'roll']) {
